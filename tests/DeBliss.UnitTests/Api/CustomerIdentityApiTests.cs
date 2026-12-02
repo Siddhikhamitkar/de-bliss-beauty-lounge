@@ -139,8 +139,8 @@ public sealed class CustomerIdentityApiTests : ApiTestBase
     [Fact]
     public async Task Activating_an_already_active_account_conflicts_once_the_number_is_proven()
     {
-        // An account that is already active (here: an existing email customer).
-        await SeedLegacyEmailCustomerAsync("active@debliss.test", "+971 50 888 1111");
+        // An account that is fully active: password set and mobile verified.
+        await SeedLegacyEmailCustomerAsync("active@debliss.test", "+971 50 888 1111", mobileVerified: true);
 
         using var client = AnonymousClient;
         await RequestCodeAsync(client, "+971 50 888 1111", "activation");
@@ -153,6 +153,51 @@ public sealed class CustomerIdentityApiTests : ApiTestBase
         });
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        // The refusal changed nothing: the old password still signs in.
+        using var stillOld = AnonymousClient;
+        await AuthenticateByPhoneAsync(stillOld, "+971 50 888 1111", Password);
+    }
+
+    [Fact]
+    public async Task An_existing_email_customer_can_finish_activation_by_proving_the_number()
+    {
+        // Active with a password from before mobile sign-in, number never verified:
+        // mobile sign-in refuses it, so activation must not answer "already active".
+        var userId = await SeedLegacyEmailCustomerAsync("legacy-activate@debliss.test", "+971 50 888 2222");
+
+        using var email = AnonymousClient;
+        await AuthenticateAsync(email, "legacy-activate@debliss.test", Password);
+
+        using var client = AnonymousClient;
+        await RequestCodeAsync(client, "+971 50 888 2222", "activation");
+        var verified = await VerifyAsync(client, "+971 50 888 2222", "activation");
+        Assert.False(verified.NeedsProfile);
+
+        var activate = await client.PostAsJsonAsync("/api/public/customer-auth/activate", new
+        {
+            verified.VerificationToken,
+            password = NewPassword,
+        });
+
+        Assert.Equal(HttpStatusCode.OK, activate.StatusCode);
+        var activated = await ReadAsync<AuthUserDto>(activate);
+        Assert.Equal(userId, activated.Id);
+        Assert.Equal("legacy-activate@debliss.test", activated.Email);
+
+        // Same account, now on mobile sign-in; email sign-in keeps working with the new password.
+        using var phone = AnonymousClient;
+        await AuthenticateByPhoneAsync(phone, "+971 50 888 2222", NewPassword);
+
+        using var emailAfter = AnonymousClient;
+        await AuthenticateAsync(emailAfter, "legacy-activate@debliss.test", NewPassword);
+
+        // Like a reset, setting the password ends sessions from before it.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await email.GetAsync("/api/customer/me")).StatusCode);
+
+        await using var db = Factory.Database.CreateContext();
+        var customer = await db.Customers.SingleAsync(row => row.UserId == userId);
+        Assert.NotNull(customer.MobileVerifiedAt);
     }
 
     [Fact]
@@ -529,7 +574,7 @@ public sealed class CustomerIdentityApiTests : ApiTestBase
     }
 
     /// <summary>A customer account as it existed before mobile sign-in: email login, number unverified.</summary>
-    private async Task<Guid> SeedLegacyEmailCustomerAsync(string email, string phoneNumber)
+    private async Task<Guid> SeedLegacyEmailCustomerAsync(string email, string phoneNumber, bool mobileVerified = false)
     {
         await using var db = Factory.Database.CreateContext();
         var userId = await IdentitySeed.UserAsync(db, email, Password, RoleNames.Customer, "Legacy", "Customer");
@@ -538,6 +583,7 @@ public sealed class CustomerIdentityApiTests : ApiTestBase
         var customer = await db.Customers.SingleAsync(row => row.Id == customerId);
         customer.UserId = userId;
         customer.AccountStatus = CustomerAccountStatus.Active;
+        customer.MobileVerifiedAt = mobileVerified ? DateTimeOffset.UtcNow : null;
         await db.SaveChangesAsync();
 
         return userId;

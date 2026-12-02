@@ -138,7 +138,15 @@ public sealed class CustomerAccountService(
             user = await users.GetTrackedAsync(existingUserId, cancellationToken)
                 ?? throw new InvalidOperationException($"Customer '{customer.Id}' links to a missing user.");
 
-            if (!string.IsNullOrEmpty(user.PasswordHash) && customer.AccountStatus == CustomerAccountStatus.Active)
+            // Only a fully set-up account is "already active". An account from
+            // before mobile sign-in (active, with a password, but the number
+            // never verified) cannot sign in by mobile yet, so proving the
+            // number here finishes moving it over, exactly as a password
+            // reset would. Refusing it would send the customer back to a
+            // mobile sign-in that cannot succeed.
+            if (!string.IsNullOrEmpty(user.PasswordHash)
+                && customer.AccountStatus == CustomerAccountStatus.Active
+                && customer.MobileVerifiedAt is not null)
             {
                 throw new ConflictException(
                     "This account is already active. Sign in with your mobile number, or use Forgot password to set a new password.");
