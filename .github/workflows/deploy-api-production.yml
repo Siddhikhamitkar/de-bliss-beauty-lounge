@@ -1,0 +1,102 @@
+# Builds the DeBliss API (.NET 10) and deploys it to Azure App Service
+# (app-debliss-api-prod, Linux) on every push to the production branch, or on
+# demand from the Actions tab. Signs in to Azure with OpenID Connect: no
+# passwords or publish profiles are stored in GitHub.
+#
+# App configuration (connection string, JWT signing key, Twilio, ...) lives in
+# the App Service's own settings, never in this repository. Database migrations
+# are NOT run here.
+
+name: Deploy API to Azure (production)
+
+on:
+  push:
+    branches: [production]
+    paths:
+      - "backend/**"
+      - "Directory.*.props"
+      - "global.json"
+      - ".github/workflows/deploy-api-production.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # required to request the OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+env:
+  API_PROJECT: backend/DeBliss.Api/DeBliss.Api.csproj
+  AZURE_WEBAPP_NAME: app-debliss-api-prod
+  PUBLISH_DIR: ${{ github.workspace }}/publish
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore "$API_PROJECT"
+
+      - name: Publish (Release)
+        run: dotnet publish "$API_PROJECT" --configuration Release --no-restore --output "$PUBLISH_DIR"
+
+      # Development-only settings (local connection string, dev JWT key) must
+      # never reach the server; production values come from App Service settings.
+      - name: Drop development settings from the package
+        run: rm -f "$PUBLISH_DIR"/appsettings.Development.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api
+          path: ${{ env.PUBLISH_DIR }}
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # The Azure federated credential trusts this environment (subject
+    # repo:<owner>/<repo>:environment:production). Add required reviewers on
+    # it in GitHub if every deployment should wait for approval.
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.webapp-url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: api
+          path: api
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to App Service
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          package: api
+
+      - name: Health check
+        run: |
+          url="https://${AZURE_WEBAPP_NAME}.azurewebsites.net/health"
+          for attempt in $(seq 1 12); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+            echo "Attempt $attempt: $url -> $status"
+            [ "$status" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The API did not report healthy at $url"
+          exit 1
