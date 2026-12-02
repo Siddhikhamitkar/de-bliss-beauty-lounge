@@ -110,13 +110,7 @@ public sealed class AuthController(
             }
         }
 
-        Response.Cookies.Delete(AuthToken.CookieName, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Path = "/",
-        });
+        AuthCookie.Clear(Response);
 
         return NoContent();
     }

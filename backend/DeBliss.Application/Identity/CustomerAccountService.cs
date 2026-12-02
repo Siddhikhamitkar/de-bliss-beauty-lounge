@@ -240,6 +240,58 @@ public sealed class CustomerAccountService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAccountAsync(
+        Guid customerId,
+        DeleteCustomerAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var customer = await customers.GetByIdAsync(customerId, cancellationToken)
+            ?? throw new NotFoundException($"Customer '{customerId}' was not found.");
+
+        if (customer.UserId is not { } userId
+            || await users.GetTrackedAsync(userId, cancellationToken) is not { } user)
+        {
+            throw new NotFoundException("There is no sign-in account to delete.");
+        }
+
+        if (!AuthService.VerifyPassword(user.PasswordHash, request.Password))
+        {
+            throw new ValidationFailedException(new Dictionary<string, string[]>
+            {
+                ["password"] = ["The password is incorrect."]
+            });
+        }
+
+        // A login that is also a team account (owner, reception, staff) is not
+        // the customer's to delete from the customer app.
+        var roles = (await users.FindByIdAsync(userId, cancellationToken))?.RoleNames ?? [];
+        if (roles.Any(role => role != RoleNames.Customer))
+        {
+            throw new ConflictException(
+                "This sign-in is also used for the salon team. Ask the salon owner to remove it.");
+        }
+
+        // Only the sign-in goes. The login row stays as an inactive, emptied
+        // tombstone because appointment and audit history may point at it, and
+        // the customer record keeps its details and every appointment: it is
+        // simply back to "pending activation", as if booked at the front desk.
+        user.IsActive = false;
+        user.PasswordHash = null;
+        user.Email = null;
+        user.PhoneNumber = null;
+        user.FirstName = "Deleted";
+        user.LastName = "account";
+        user.SecurityStamp = VerificationSecrets.NewSecurityStamp();
+
+        customer.UserId = null;
+        customer.AccountStatus = CustomerAccountStatus.PendingActivation;
+        customer.MobileVerifiedAt = null;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Customer {CustomerId} deleted their sign-in account {UserId}.", customerId, userId);
+    }
+
     public async Task<CustomerSelfDto> UpdateProfileAsync(
         Guid customerId,
         UpdateCustomerProfileRequest request,

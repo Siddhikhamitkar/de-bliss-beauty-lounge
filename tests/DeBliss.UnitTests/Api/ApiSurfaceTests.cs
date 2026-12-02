@@ -167,6 +167,7 @@ public sealed class ApiSurfaceTests : ApiTestBase
         ["PUT api/customer/me"] = [CustomerSelf],
         ["POST api/customer/me/phone/otp"] = [CustomerSelf],
         ["POST api/customer/me/phone/verify"] = [CustomerSelf],
+        ["POST api/customer/me/delete-account"] = [CustomerSelf],
         ["POST api/customer/appointments"] = [CustomerSelf],
         ["GET api/customer/appointments"] = [CustomerSelf]
     };

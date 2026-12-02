@@ -397,6 +397,117 @@ public sealed class CustomerIdentityApiTests : ApiTestBase
         Assert.Equal(userId, me.Id);
     }
 
+    // ---- Account deletion ---------------------------------------------------
+
+    [Fact]
+    public async Task Deleting_the_account_removes_only_the_sign_in_and_keeps_the_customer_and_appointments()
+    {
+        var (session, user) = await ActivateCustomerAsync("+971 50 600 7000", Password);
+        var customerId = user.CustomerId!.Value;
+        Assert.Equal(HttpStatusCode.OK, (await session.PutAsJsonAsync("/api/customer/me",
+            new { firstName = "Rania", lastName = "Aziz", email = "rania@debliss.test" })).StatusCode);
+
+        var categoryId = await Factory.SeedCategoryAsync("Hair");
+        var serviceId = await Factory.SeedServiceAsync(categoryId, "Signature Cut", 150m);
+        await Factory.SeedCustomerAppointmentAsync(
+            customerId, DateTimeOffset.UtcNow.AddDays(-3), lines: [(serviceId, null, "Signature Cut")]);
+        await Factory.SeedCustomerAppointmentAsync(
+            customerId, DateTimeOffset.UtcNow.AddDays(5), lines: [(serviceId, null, "Signature Cut")]);
+
+        var delete = await session.PostAsJsonAsync("/api/customer/me/delete-account", new { password = Password });
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        // The session is over, and neither the number nor the email signs in any more.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await session.GetAsync("/api/customer/me")).StatusCode);
+        using var byPhone = AnonymousClient;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await byPhone.PostAsJsonAsync("/api/auth/login",
+            new { phoneNumber = "+971 50 600 7000", password = Password })).StatusCode);
+        using var byEmail = AnonymousClient;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await byEmail.PostAsJsonAsync("/api/auth/login",
+            new { email = "rania@debliss.test", password = Password })).StatusCode);
+
+        // The salon keeps the customer, their details and every appointment.
+        await using var db = Factory.Database.CreateContext();
+        var customer = await db.Customers.SingleAsync(row => row.Id == customerId);
+        Assert.Equal("Rania", customer.FirstName);
+        Assert.Equal("Aziz", customer.LastName);
+        Assert.Equal("rania@debliss.test", customer.Email);
+        Assert.Equal("+971506007000", customer.NormalizedPhoneNumber);
+        Assert.True(customer.IsActive);
+        Assert.Null(customer.UserId);
+        Assert.Equal(CustomerAccountStatus.PendingActivation, customer.AccountStatus);
+        Assert.Null(customer.MobileVerifiedAt);
+        Assert.Equal(2, await db.Appointments.CountAsync(row => row.CustomerId == customerId));
+
+        // The login itself is emptied and disabled.
+        var login = await db.Users.SingleAsync(row => row.Id == user.Id);
+        Assert.False(login.IsActive);
+        Assert.Null(login.PasswordHash);
+        Assert.Null(login.Email);
+        Assert.Null(login.PhoneNumber);
+        session.Dispose();
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_needs_the_current_password()
+    {
+        var (session, user) = await ActivateCustomerAsync("+971 50 600 7100", Password);
+
+        var missing = await session.PostAsJsonAsync("/api/customer/me/delete-account", new { password = "" });
+        var wrong = await session.PostAsJsonAsync("/api/customer/me/delete-account", new { password = "Not#ThePassword1" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Contains("password", (await ReadAsync<ValidationProblem>(wrong)).Errors.Keys);
+
+        // Nothing changed.
+        Assert.Equal(HttpStatusCode.OK, (await session.GetAsync("/api/customer/me")).StatusCode);
+        await using var db = Factory.Database.CreateContext();
+        Assert.Equal(user.Id, (await db.Customers.SingleAsync(row => row.Id == user.CustomerId)).UserId);
+        session.Dispose();
+    }
+
+    [Fact]
+    public async Task A_customer_who_deleted_their_account_can_activate_again_and_sees_their_history()
+    {
+        var (session, user) = await ActivateCustomerAsync("+971 50 600 7200", Password);
+        var categoryId = await Factory.SeedCategoryAsync("Nails");
+        var serviceId = await Factory.SeedServiceAsync(categoryId, "Gel Manicure", 120m);
+        await Factory.SeedCustomerAppointmentAsync(
+            user.CustomerId!.Value, DateTimeOffset.UtcNow.AddDays(-10), lines: [(serviceId, null, "Gel Manicure")]);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await session.PostAsJsonAsync(
+            "/api/customer/me/delete-account", new { password = Password })).StatusCode);
+
+        // Some time later (past the resend cooldown and hourly cap of the first
+        // activation's code), starting over with the same number finds the same
+        // customer record, not a new one.
+        await using (var db = Factory.Database.CreateContext())
+        {
+            foreach (var row in await db.CustomerVerificationCodes.ToListAsync())
+            {
+                row.CreatedAt = row.CreatedAt.AddHours(-2);
+                row.ExpiresAt = row.ExpiresAt.AddHours(-2);
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client = AnonymousClient;
+        await RequestCodeAsync(client, "+971 50 600 7200", "activation");
+        var verified = await VerifyAsync(client, "+971 50 600 7200", "activation");
+        Assert.False(verified.NeedsProfile);
+        var activate = await client.PostAsJsonAsync("/api/public/customer-auth/activate",
+            new { verified.VerificationToken, password = NewPassword });
+        Assert.Equal(HttpStatusCode.OK, activate.StatusCode);
+        Assert.Equal(user.CustomerId, (await ReadAsync<AuthUserDto>(activate)).CustomerId);
+
+        using var signedIn = AnonymousClient;
+        await AuthenticateByPhoneAsync(signedIn, "+971 50 600 7200", NewPassword);
+        Assert.Contains("Gel Manicure", await (await signedIn.GetAsync("/api/customer/appointments")).Content.ReadAsStringAsync());
+        session.Dispose();
+    }
+
     // ---- Profile ------------------------------------------------------------
 
     [Fact]

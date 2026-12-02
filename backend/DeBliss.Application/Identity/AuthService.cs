@@ -109,6 +109,24 @@ public sealed class AuthService(
         return new PasswordHasher<AuthUserReadModel>().HashPassword(dummy, password);
     }
 
+    /// <summary>
+    /// Checks a password against a stored hash (for re-confirming a signed-in
+    /// user's password before a sensitive change). False when there is no hash.
+    /// </summary>
+    public static bool VerifyPassword(string? passwordHash, string? password)
+    {
+        if (string.IsNullOrEmpty(passwordHash) || string.IsNullOrEmpty(password))
+        {
+            return false;
+        }
+
+        var dummy = new AuthUserReadModel(
+            Guid.Empty, string.Empty, string.Empty, string.Empty, null, true, [], null, null);
+
+        return new PasswordHasher<AuthUserReadModel>().VerifyHashedPassword(dummy, passwordHash, password)
+            != PasswordVerificationResult.Failed;
+    }
+
     private static AuthUserDto ToDto(AuthUserReadModel user) =>
         new(user.Id, user.FirstName, user.LastName, user.Email, user.RoleNames, user.StaffId, user.CustomerId);
 }

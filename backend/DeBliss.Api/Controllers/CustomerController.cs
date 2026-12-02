@@ -78,6 +78,28 @@ public sealed class CustomerController(
     }
 
     /// <summary>
+    /// Deletes the signed-in customer's sign-in account after re-checking the
+    /// password, and ends every session. The customer record and appointment
+    /// history are kept for the salon; only the login is removed.
+    /// </summary>
+    [HttpPost("me/delete-account")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteAccount(
+        [FromBody] DeleteCustomerAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var customerId = CustomerSelfIdentity.Resolve(User);
+
+        await accounts.DeleteAccountAsync(customerId, request, cancellationToken);
+        AuthCookie.Clear(Response);
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Books one service at a chosen time. The customer comes from the token;
     /// the server revalidates service eligibility, staff eligibility and
     /// availability immediately before booking and prices from the catalogue.

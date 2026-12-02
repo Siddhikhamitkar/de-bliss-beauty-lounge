@@ -14,4 +14,15 @@ public static class AuthCookie
             MaxAge = AuthToken.Lifetime,
         });
     }
+
+    public static void Clear(HttpResponse response)
+    {
+        response.Cookies.Delete(AuthToken.CookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Path = "/",
+        });
+    }
 }

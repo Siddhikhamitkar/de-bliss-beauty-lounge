@@ -26,3 +26,6 @@ public sealed record UpdateCustomerProfileRequest(string? FirstName, string? Las
 public sealed record RequestMobileChangeRequest(string? PhoneNumber);
 
 public sealed record ConfirmMobileChangeRequest(string? PhoneNumber, string? Code);
+
+/// <summary>The signed-in customer re-confirms their password to delete their sign-in account.</summary>
+public sealed record DeleteCustomerAccountRequest(string? Password);

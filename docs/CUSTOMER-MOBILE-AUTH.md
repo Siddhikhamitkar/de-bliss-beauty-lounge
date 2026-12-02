@@ -47,6 +47,7 @@ Concurrent bookings for the same new number are resolved by the unique index
 | GET/PUT | `/api/customer/me` | customer | profile; PUT `{ firstName, lastName, email? }` (blank email removes it) |
 | POST | `/api/customer/me/phone/otp` | customer | `{ phoneNumber }` → code to the **new** number, `202` |
 | POST | `/api/customer/me/phone/verify` | customer | `{ phoneNumber, code }` → switches the number |
+| POST | `/api/customer/me/delete-account` | customer | `{ password }` → `204`, session cookie cleared; wrong password → `400` (`password`) |
 | POST | `/api/public/customers/register` | anonymous | **retired**: `410 Gone` (it allowed claiming a number without proof) |
 
 `needsProfile` is true when no customer record holds the number (a brand-new
@@ -68,6 +69,22 @@ sign-up): activation then requires first and last name.
 - **Sessions after reset.** `Users.SecurityStamp` is rotated by a reset and
   carried in the JWT (`sstamp`); customer tokens with a stale stamp are refused.
   Team (owner/receptionist/staff) tokens are not affected by this check.
+
+## Account deletion
+
+Required by the App Store and Google Play. Available on the customer app's
+Account screen and the website's Profile page; the password is re-checked.
+It removes **only the sign-in**:
+
+- The `Users` row is kept as an emptied, inactive tombstone (no password,
+  email or phone; name "Deleted account"; new security stamp), because
+  history rows may reference it. Every session ends immediately.
+- The customer record keeps its name, number, email and all appointments;
+  it is unlinked (`UserId = NULL`) and goes back to `PendingActivation`
+  with `MobileVerifiedAt` cleared — exactly like a front-desk customer.
+- The same number can be activated again later and finds the same record
+  and history.
+- A login that also holds a team role cannot be deleted this way (`409`).
 
 ## Existing customers
 
