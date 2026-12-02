@@ -89,9 +89,14 @@ jobs:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           package: api
 
+      # Uses the address the deploy step reports: newer App Services get a
+      # unique default host name (…-<hash>.<region>.azurewebsites.net), not
+      # <app-name>.azurewebsites.net.
       - name: Health check
+        env:
+          WEBAPP_URL: ${{ steps.deploy.outputs.webapp-url }}
         run: |
-          url="https://${AZURE_WEBAPP_NAME}.azurewebsites.net/health"
+          url="${WEBAPP_URL%/}/health"
           for attempt in $(seq 1 12); do
             status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
             echo "Attempt $attempt: $url -> $status"
