@@ -3495,6 +3495,9 @@ input[type='radio'] {
 }
 
 .login-password input {
+  /* border-box: the 100% width includes the padding and border, so the
+     password box lines up with the email box instead of overflowing it. */
+  box-sizing: border-box;
   width: 100%;
   padding-right: 2.5rem;
 }
