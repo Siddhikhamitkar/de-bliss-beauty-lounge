@@ -321,14 +321,17 @@ variable or user secrets.
 
 To run the API locally against the hosted Azure SQL database instead, keep the
 password out of the repo and put the string in user secrets (they override
-`appsettings.Development.json`), and turn off the startup demo seeding so the
-dev sign-ins are never written there:
+`appsettings.Development.json`):
 
 ```bash
 cd backend/DeBliss.Api
 dotnet user-secrets set "ConnectionStrings:DeBlissDb" "Server=tcp:sql-debliss-prod.database.windows.net,1433;Initial Catalog=DeBlissDb;User ID=deblissadmin;Password=<password>;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
-dotnet user-secrets set "DevData:SeedOnStartup" "false"
 ```
+
+The startup demo seeding (demo staff, services and the `@debliss.dev`
+sign-ins) is **off by default**, so it never writes to a hosted database. To
+seed a brand-new *local* database once, run with
+`dotnet run --launch-profile http -- --DevData:SeedOnStartup=true`.
 
 `dotnet user-secrets remove "ConnectionStrings:DeBlissDb"` switches back to the
 local database. The Azure SQL firewall must allow your IP.
