@@ -5,6 +5,7 @@ import type { DaySchedule, WorkingInterval } from '../api/contracts.ts'
 import { useAsync } from '../useAsync.ts'
 import { FieldErrors } from '../components/FieldErrors.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
+import { formatHhmm } from '../calendar/calendarTime.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
 
 /** The wire sends day names; this is the order the week is always shown in. */
@@ -221,7 +222,7 @@ export function WorkingHoursEditor({ staffId }: { staffId: string }) {
                   <th scope="row">{day.dayOfWeek}</th>
                   <td>
                     {day.isWorkingDay
-                      ? day.intervals.map(interval => `${interval.start} – ${interval.end}`).join(', ')
+                      ? day.intervals.map(interval => `${formatHhmm(interval.start)} – ${formatHhmm(interval.end)}`).join(', ')
                       : 'Off'}
                   </td>
                 </tr>

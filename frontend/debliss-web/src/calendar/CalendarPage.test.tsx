@@ -231,15 +231,23 @@ beforeEach(() => {
 
 describe('CalendarPage', () => {
   it('renders one column per staff member per day with proportional event heights', async () => {
+    const user = userEvent.setup()
     render(<CalendarPage />)
 
     await screen.findByRole('button', { name: /Lina Mansour/ })
 
+    // Opens on the day view: one column per member.
+    expect(screen.getByRole('button', { name: 'Day' })).toHaveAttribute('aria-current', 'true')
+    expect(columnNames().filter(name => name === 'Ava Test')).toHaveLength(1)
+    expect(columnNames().filter(name => name === 'Noah Test')).toHaveLength(1)
+
     // Seven days × two members, day-major, with the working window under each name.
+    await user.click(screen.getByRole('button', { name: 'Week' }))
+    await screen.findByRole('button', { name: /Lina Mansour/ })
     expect(columnNames().filter(name => name === 'Ava Test')).toHaveLength(7)
     expect(columnNames().filter(name => name === 'Noah Test')).toHaveLength(7)
-    expect(screen.getAllByText('Working 09:00–18:00').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Working 10:00–15:00').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Working 9:00 AM–6:00 PM').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Working 10:00 AM–3:00 PM').length).toBeGreaterThan(0)
 
     // 10:00 → top 720px; 60 minutes → 72px at 1.2 px/min. Height follows duration.
     const lina = screen.getByRole('button', { name: /Lina Mansour/ })
@@ -263,7 +271,7 @@ describe('CalendarPage', () => {
 
     await user.selectOptions(screen.getByLabelText('Status'), 'All')
     await user.selectOptions(screen.getByLabelText('Staff'), 'Noah Test')
-    expect(columnNames().filter(name => name === 'Noah Test')).toHaveLength(7)
+    expect(columnNames().filter(name => name === 'Noah Test')).toHaveLength(1)
     expect(columnNames().filter(name => name === 'Ava Test')).toHaveLength(0)
 
     await user.selectOptions(screen.getByLabelText('Staff'), 'all')
@@ -497,7 +505,7 @@ describe('CalendarPage', () => {
     expect(preview).not.toBeNull()
     expect(preview).toHaveClass('status-Pending')
     expect(preview).toHaveTextContent('Lina Mansour')
-    expect(preview).toHaveTextContent('10:05')
+    expect(preview).toHaveTextContent('10:05 AM')
 
     await user.pointer([{ keys: '[/MouseLeft]' }])
 

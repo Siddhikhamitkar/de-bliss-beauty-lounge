@@ -91,8 +91,28 @@ export function setMinutesOfDay(day: Date, minutes: number): Date {
   return copy
 }
 
-/** HH:mm, the 24-hour label every clock label in the workspace shares. */
+/** 12-hour clock label every time in the workspace shares, e.g. "1:30 PM". */
 export function formatClock(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60) % 24
+  const minutes = totalMinutes % 60
+  const suffix = hours < 12 ? 'AM' : 'PM'
+  return `${hours % 12 === 0 ? 12 : hours % 12}:${String(minutes).padStart(2, '0')} ${suffix}`
+}
+
+/** Hour-only gutter label, e.g. "10 AM". */
+export function formatHourLabel(hour: number): string {
+  const suffix = hour % 24 < 12 ? 'AM' : 'PM'
+  return `${hour % 12 === 0 ? 12 : hour % 12} ${suffix}`
+}
+
+/** An "HH:mm" value from the API (working hours) shown on the 12-hour clock. */
+export function formatHhmm(hhmm: string): string {
+  const [hours, minutes] = hhmm.split(':').map(Number)
+  return formatClock(hours * 60 + minutes)
+}
+
+/** HH:mm (24-hour): the value format of <input type="time">, never shown as text. */
+export function formatTimeInputValue(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`

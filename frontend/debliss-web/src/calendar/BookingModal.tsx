@@ -15,7 +15,7 @@ import { checkStaffAvailability } from '../api/staff.ts'
 import { createAppointment, updateAppointment } from '../api/scheduling.ts'
 import { FieldErrors } from '../components/FieldErrors.tsx'
 import { formatDuration, formatPrice } from '../format.ts'
-import { dayKeyOf, formatClock, parseDayKey } from './calendarTime.ts'
+import { dayKeyOf, formatTimeInputValue, parseDayKey } from './calendarTime.ts'
 import type { BookingState } from './CalendarPage.tsx'
 
 interface BookingModalProps {
@@ -48,11 +48,11 @@ const CUSTOMER_MODES: ReadonlyArray<{ value: CustomerMode; label: string }> = [
 ]
 
 function defaultTimeValue(startMinutes: number | null): string {
-  return formatClock(startMinutes ?? 9 * 60)
+  return formatTimeInputValue(startMinutes ?? 10 * 60)
 }
 
 function formatClockOf(date: Date): string {
-  return formatClock(date.getHours() * 60 + date.getMinutes())
+  return formatTimeInputValue(date.getHours() * 60 + date.getMinutes())
 }
 
 function composeDateTime(dateKey: string, timeValue: string): Date | null {

@@ -284,7 +284,7 @@ describe('BookingModal', () => {
     await user.click(screen.getByRole('button', { name: 'Book appointment' }))
 
     const expectedStart = new Date()
-    expectedStart.setHours(9, 0, 0, 0)
+    expectedStart.setHours(10, 0, 0, 0)
     await waitFor(() =>
       expect(createAppointment).toHaveBeenCalledWith({
         customerId: 'c1',
@@ -420,7 +420,7 @@ describe('BookingModal', () => {
     await user.click(screen.getByRole('button', { name: 'Book appointment' }))
 
     const expectedStart = new Date()
-    expectedStart.setHours(9, 0, 0, 0)
+    expectedStart.setHours(10, 0, 0, 0)
     await waitFor(() =>
       expect(createAppointment).toHaveBeenCalledWith({
         customerId: null,

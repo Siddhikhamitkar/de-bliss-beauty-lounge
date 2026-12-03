@@ -59,7 +59,7 @@ export function CalendarPage({
   onPendingFocusHandled,
   onCheckout,
 }: CalendarPageProps) {
-  const [view, setView] = useState<CalendarView>('week')
+  const [view, setView] = useState<CalendarView>('day')
   const [anchor, setAnchor] = useState(() => new Date())
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')

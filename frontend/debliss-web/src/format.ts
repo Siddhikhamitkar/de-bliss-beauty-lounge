@@ -33,9 +33,9 @@ export function formatDuration(minutes: number): string {
   return `${hours} hr ${remainder} min`
 }
 
-/** A timestamp rendered in the browser's local time, e.g. "6 Oct 2026, 09:00". */
+/** A timestamp rendered in the browser's local time, e.g. "6 Oct 2026, 9:00 AM". */
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', hour12: true })
 }
 
 /** A calendar day only, e.g. "12 Apr 1990" — right for birthdays and anniversaries. */
@@ -54,7 +54,7 @@ export function formatDay(iso: string): string {
   return `${day}/${month}/${date.getFullYear()}`
 }
 
-/** Just the clock time, e.g. "09:00" — right for schedule rows and gaps. */
+/** Just the clock time, e.g. "9:00 AM" — right for schedule rows and gaps. */
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })
 }

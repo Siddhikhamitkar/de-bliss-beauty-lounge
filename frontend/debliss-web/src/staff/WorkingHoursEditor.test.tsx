@@ -66,7 +66,7 @@ describe('WorkingHoursEditor', () => {
     render(<WorkingHoursEditor staffId="s1" />)
 
     expect(
-      await screen.findByText('09:00 – 13:00, 14:00 – 18:00'),
+      await screen.findByText('9:00 AM – 1:00 PM, 2:00 PM – 6:00 PM'),
     ).toBeInTheDocument()
     expect(screen.getAllByText('Off')).toHaveLength(6)
   })

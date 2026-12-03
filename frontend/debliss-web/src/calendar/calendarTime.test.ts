@@ -71,10 +71,12 @@ describe('day keys and clocks', () => {
     expect(setMinutesOfDay(at(2026, 10, 4), 24 * 60)).toEqual(at(2026, 10, 4, 23, 59))
   })
 
-  it('formatClock renders HH:mm across the day', () => {
-    expect(formatClock(0)).toBe('00:00')
-    expect(formatClock(615)).toBe('10:15')
-    expect(formatClock(1439)).toBe('23:59')
+  it('formatClock renders the 12-hour clock across the day', () => {
+    expect(formatClock(0)).toBe('12:00 AM')
+    expect(formatClock(615)).toBe('10:15 AM')
+    expect(formatClock(720)).toBe('12:00 PM')
+    expect(formatClock(810)).toBe('1:30 PM')
+    expect(formatClock(1439)).toBe('11:59 PM')
   })
 })
 

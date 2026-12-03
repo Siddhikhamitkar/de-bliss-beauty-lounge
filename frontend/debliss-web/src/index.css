@@ -135,7 +135,8 @@ p {
   flex-direction: column;
   gap: 1rem;
   width: 13rem;
-  height: calc(100vh - var(--topbar-h));
+  /* Content-box: subtract the 1rem top/bottom padding and the top bar's 1px border so it never overflows the screen. */
+  height: calc(100vh - var(--topbar-h) - 2rem - 1px);
   padding: 1rem 0.7rem;
   overflow-y: auto;
   background: var(--raised);
@@ -1572,6 +1573,9 @@ input[type='radio'] {
   flex: 1;
   min-height: 0;
   padding-bottom: 1.25rem;
+  box-sizing: border-box;
+  /* The top bar is --topbar-h plus its 1px bottom border. */
+  height: calc(100dvh - var(--topbar-h) - 1px);
 }
 
 .cal-workspace {
@@ -2093,7 +2097,7 @@ input[type='radio'] {
 .cal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 30;
   display: flex;
   justify-content: flex-end;
   background: rgb(31 25 20 / 25%);

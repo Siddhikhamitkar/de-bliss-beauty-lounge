@@ -18,7 +18,7 @@ interface AppointmentGroups {
 }
 
 function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
+  return new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short', hour12: true })
 }
 
 /**

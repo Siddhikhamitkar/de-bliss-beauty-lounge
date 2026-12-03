@@ -13,6 +13,8 @@ import {
   DAY_MINUTES,
   DRAG_CLICK_TOLERANCE_PX,
   formatClock,
+  formatHhmm,
+  formatHourLabel,
   parseDayKey,
   PIXELS_PER_MINUTE,
   placeMarkers,
@@ -70,6 +72,9 @@ interface DragState {
 
 const GRID_HEIGHT = DAY_MINUTES * PIXELS_PER_MINUTE
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
+
+/** Where the grid opens when no one on screen has working hours. */
+const SALON_OPENS_MINUTES = 10 * 60
 
 /**
  * The staff-column time grid behind the Day, 3-Day and Week views. Column
@@ -129,13 +134,19 @@ export function TimeGrid({
   const todayKey = dayKeyOf(now)
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  // Open the day at 07:00; reception schedules forward, not at midnight.
+  // Open the day at the earliest shift on screen (the salon opens at 10:00 when
+  // nobody has hours yet); reception schedules forward, not from midnight.
+  const openingMinutes = useMemo(() => {
+    const starts = columns.flatMap(column => column.intervals.map(interval => toMinutes(interval.start)))
+    return starts.length > 0 ? Math.min(...starts) : SALON_OPENS_MINUTES
+  }, [columns])
+
   useEffect(() => {
     const scroller = scrollRef.current
     if (scroller) {
-      scroller.scrollTop = 7 * 60 * PIXELS_PER_MINUTE
+      scroller.scrollTop = openingMinutes * PIXELS_PER_MINUTE
     }
-  }, [days])
+  }, [days, openingMinutes])
 
   function columnFromPoint(clientX: number, clientY: number): {
     key: string
@@ -337,7 +348,7 @@ export function TimeGrid({
             <span className="cal-staff-status">
               {column.staff.isActive
                 ? column.intervals.length > 0
-                  ? `Working ${column.intervals.map(interval => `${interval.start}–${interval.end}`).join(', ')}`
+                  ? `Working ${column.intervals.map(interval => `${formatHhmm(interval.start)}–${formatHhmm(interval.end)}`).join(', ')}`
                   : 'Off'
                 : 'Inactive'}
             </span>
@@ -347,7 +358,7 @@ export function TimeGrid({
         <div className="cal-gutter" style={{ height: GRID_HEIGHT }}>
           {HOURS.map(hour => (
             <span key={hour} className="cal-gutter-hour" style={{ top: hour * 60 * PIXELS_PER_MINUTE }}>
-              {formatClock(hour * 60)}
+              {formatHourLabel(hour)}
             </span>
           ))}
         </div>
