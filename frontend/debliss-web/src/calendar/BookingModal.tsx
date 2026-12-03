@@ -444,25 +444,30 @@ export function BookingModal({ booking, onClose, onSaved }: BookingModalProps) {
   }
 
   return (
-    <div className="dialog-backdrop" onClick={onClose}>
+    <div className="cal-backdrop" onClick={onClose}>
       <div
-        className="dialog booking-dialog"
+        className="cal-drawer-shell"
         role="dialog"
         aria-modal="true"
         aria-labelledby="booking-dialog-title"
         onClick={event => event.stopPropagation()}
       >
-        <div className="booking-head">
-          <h3 id="booking-dialog-title">{isEdit ? 'Edit appointment' : 'New appointment'}</h3>
-          <button type="button" className="button booking-close" onClick={onClose} aria-label="Close booking dialog">
-            ×
-          </button>
-        </div>
+        <button type="button" className="cal-drawer-close" onClick={onClose} aria-label="Close booking dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
 
-        <form className="booking-form" onSubmit={submit} noValidate>
-          <fieldset className="booking-section">
-            <legend>Customer</legend>
-            <div className="segmented" role="radiogroup" aria-label="Customer type">
+        <form className="booking-drawer" onSubmit={submit} noValidate>
+          <section className="booking-client" aria-label="Customer">
+            <div className="booking-client-badge" aria-hidden="true">
+              {customerMode === 'existing' && selectedCustomer !== null
+                ? selectedCustomer.firstName.trim().charAt(0).toUpperCase()
+                : (
+                  <svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5" /><path d="M3.5 19c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M18.5 8v6M15.5 11h6" /></svg>
+                )}
+            </div>
+            <h4 className="booking-panel-title">Client</h4>
+
+            <div className="segmented booking-modes" role="radiogroup" aria-label="Customer type">
               {CUSTOMER_MODES.map(mode => (
                 <button
                   key={mode.value}
@@ -536,7 +541,7 @@ export function BookingModal({ booking, onClose, onSaved }: BookingModalProps) {
             )}
 
             {customerMode === 'new' && (
-              <div className="booking-grid">
+              <div className="booking-stack">
                 <label className="field">
                   First name
                   <input
@@ -576,7 +581,7 @@ export function BookingModal({ booking, onClose, onSaved }: BookingModalProps) {
             )}
 
             {customerMode === 'walkin' && (
-              <div className="booking-grid">
+              <div className="booking-stack">
                 <label className="field">
                   Name
                   <input
@@ -597,205 +602,217 @@ export function BookingModal({ booking, onClose, onSaved }: BookingModalProps) {
                 </label>
               </div>
             )}
-          </fieldset>
 
-          <fieldset className="booking-section">
-            <legend>Services</legend>
+            <label className="field booking-notes">
+              Notes
+              <textarea
+                value={notes}
+                onChange={event => setNotes(event.target.value)}
+                maxLength={2000}
+                rows={3}
+              />
+              <FieldErrors messages={fieldErrors.notes} />
+            </label>
+          </section>
 
-            {bundleId === null ? (
-              <>
-                {bundles !== undefined && bundles.length > 0 && (
-                  <div className="booking-bundles">
-                    <h4>Bundles</h4>
-                    <ul>
-                      {bundles.map(bundle => (
-                        <li key={bundle.id}>
-                          <button
-                            type="button"
-                            className="booking-service"
-                            onClick={() => applyBundle(bundle)}
-                          >
-                            <span className="booking-service-name">{bundle.name}</span>
-                            <span className="booking-service-meta">
-                              {bundle.items.length} services · {formatDuration(bundle.durationMinutes)}{' '}
-                              · {formatPrice(bundle.price)}
-                              {bundle.savingsAmount > 0 && ` · save ${formatPrice(bundle.savingsAmount)}`}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
+          <section className="booking-main" aria-label="Services">
+            <header className="booking-main-head">
+              <h3 id="booking-dialog-title">{isEdit ? 'Edit appointment' : 'New appointment'}</h3>
+              {bundleId === null && (
                 <input
                   type="search"
+                  className="booking-search"
                   value={serviceQuery}
                   onChange={event => setServiceQuery(event.target.value)}
                   placeholder="Search services"
                   aria-label="Search services"
                 />
-                {menu === undefined ? (
-                  <p className="booking-empty">Loading services…</p>
-                ) : (
-                  <div className="booking-menu">
-                    {groupedMenu.length === 0 && <p className="booking-empty">No bookable services.</p>}
-                    {groupedMenu.map(([category, services]) => (
-                      <div key={category} className="booking-category">
-                        <h4>{category}</h4>
-                        <ul>
-                          {services.map(service => (
-                            <li key={service.id}>
-                              <button
-                                type="button"
-                                className="booking-service"
-                                onClick={() => addService(service)}
-                              >
-                                <span className="booking-service-name">{service.name}</span>
-                                <span className="booking-service-meta">
-                                  {formatDuration(service.durationMinutes)} · {formatPrice(service.price)}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+              )}
+            </header>
+
+            <div className="booking-main-body">
+              {bundleId !== null && (
+                <div className="booking-bundle-applied">
+                  <div className="booking-line-main">
+                    <span className="booking-service-name">{bundleName}</span>
+                    <span className="booking-service-meta">
+                      {lines.length} services · {formatDuration(totalMinutes)}
+                      {bundlePrice !== null && ` · ${formatPrice(bundlePrice)}`}
+                    </span>
                   </div>
-                )}
-              </>
-            ) : (
-              <div className="booking-bundle-applied">
-                <div className="booking-line-main">
-                  <span className="booking-service-name">{bundleName}</span>
-                  <span className="booking-service-meta">
-                    {lines.length} services · {formatDuration(totalMinutes)}
-                    {bundlePrice !== null && ` · ${formatPrice(bundlePrice)}`}
-                  </span>
+                  <button type="button" className="button button-compact" onClick={clearBundle}>
+                    Remove bundle
+                  </button>
                 </div>
-                <button type="button" className="button button-compact" onClick={clearBundle}>
-                  Remove bundle
+              )}
+
+              {lines.length > 0 && (
+                <div className="booking-chosen">
+                  <h4 className="booking-panel-title">Selected</h4>
+                  <ul className="booking-lines">
+                    {lines.map(line => (
+                      <li key={line.serviceId} className="booking-line">
+                        <div className="booking-line-main">
+                          <span className="booking-service-name">{line.serviceName}</span>
+                          <span className="booking-service-meta">
+                            {formatDuration(line.durationMinutes)} · {formatPrice(line.unitPrice)}
+                          </span>
+                        </div>
+                        <label className="booking-line-staff">
+                          Staff
+                          <select
+                            value={line.staffId ?? ''}
+                            onChange={event => setLineStaff(line.serviceId, event.target.value)}
+                          >
+                            <option value="" disabled>
+                              Choose staff
+                            </option>
+                            {line.eligible.map(member => (
+                              <option key={member.staffId} value={member.staffId}>
+                                {member.firstName} {member.lastName}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {bundleId === null && (
+                          <button
+                            type="button"
+                            className="button booking-remove"
+                            onClick={() => removeLine(line.serviceId)}
+                            aria-label={`Remove ${line.serviceName}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <FieldErrors messages={fieldErrors.services} />
+              <FieldErrors messages={fieldErrors.serviceBundleId} />
+
+              {bundleId === null && (
+                <>
+                  {bundles !== undefined && bundles.length > 0 && (
+                    <div className="booking-category booking-bundles">
+                      <h4>Bundles <span className="booking-count">{bundles.length}</span></h4>
+                      <ul>
+                        {bundles.map(bundle => (
+                          <li key={bundle.id}>
+                            <button
+                              type="button"
+                              className="booking-service is-bundle"
+                              onClick={() => applyBundle(bundle)}
+                            >
+                              <span className="booking-service-name">{bundle.name}</span>
+                              <span className="booking-service-meta">
+                                {bundle.items.length} services · {formatDuration(bundle.durationMinutes)}{' '}
+                                · {formatPrice(bundle.price)}
+                                {bundle.savingsAmount > 0 && ` · save ${formatPrice(bundle.savingsAmount)}`}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {menu === undefined ? (
+                    <p className="booking-empty">Loading services…</p>
+                  ) : (
+                    <div className="booking-menu">
+                      {groupedMenu.length === 0 && <p className="booking-empty">No bookable services.</p>}
+                      {groupedMenu.map(([category, services]) => (
+                        <div key={category} className="booking-category">
+                          <h4>{category} <span className="booking-count">{services.length}</span></h4>
+                          <ul>
+                            {services.map(service => (
+                              <li key={service.id}>
+                                <button
+                                  type="button"
+                                  className="booking-service"
+                                  onClick={() => addService(service)}
+                                >
+                                  <span className="booking-service-name">{service.name}</span>
+                                  <span className="booking-service-meta">
+                                    {formatDuration(service.durationMinutes)} · {formatPrice(service.price)}
+                                  </span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Always in view: when, how much, and the button that books it. */}
+            <footer className="booking-foot">
+              <div className="booking-when">
+                <label className="field">
+                  Date
+                  <input
+                    type="date"
+                    value={dateKey}
+                    onChange={event => setDateKey(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Start time
+                  <input
+                    type="time"
+                    step={300}
+                    value={timeValue}
+                    onChange={event => setTimeValue(event.target.value)}
+                  />
+                </label>
+                <div className="booking-total-block">
+                  <span>Total</span>
+                  {lines.length === 0 ? (
+                    <strong>—</strong>
+                  ) : bundleId !== null && bundlePrice !== null ? (
+                    <p className="booking-total">
+                      Bundle price {formatPrice(bundlePrice)} · {formatDuration(totalMinutes)}
+                      {totalPrice > bundlePrice && (
+                        <span className="booking-saving">saves {formatPrice(totalPrice - bundlePrice)}</span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="booking-total">
+                      {formatPrice(totalPrice)} · {formatDuration(totalMinutes)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {availabilityHint !== undefined && (
+                <p className={availabilityHint ? 'booking-hint is-ok' : 'booking-hint is-blocked'}>
+                  {availabilityHint
+                    ? 'This staff member is available for the selected window.'
+                    : 'This staff member is not available for the selected window — the booking may be rejected.'}
+                </p>
+              )}
+              <FieldErrors messages={fieldErrors.startsAt} />
+
+              {failure !== undefined && (
+                <p className="banner" role="alert">{failure}</p>
+              )}
+
+              <div className="booking-foot-actions">
+                <button type="button" className="button" onClick={onClose} disabled={isSaving}>
+                  Cancel
+                </button>
+                <button type="submit" className="button button-primary" disabled={isSaving}>
+                  {isSaving ? 'Saving…' : isEdit ? 'Save appointment' : 'Book appointment'}
                 </button>
               </div>
-            )}
-
-            {lines.length > 0 && (
-              <ul className="booking-lines">
-                {lines.map(line => (
-                  <li key={line.serviceId} className="booking-line">
-                    <div className="booking-line-main">
-                      <span className="booking-service-name">{line.serviceName}</span>
-                      <span className="booking-service-meta">
-                        {formatDuration(line.durationMinutes)} · {formatPrice(line.unitPrice)}
-                      </span>
-                    </div>
-                    <label className="booking-line-staff">
-                      Staff
-                      <select
-                        value={line.staffId ?? ''}
-                        onChange={event => setLineStaff(line.serviceId, event.target.value)}
-                      >
-                        <option value="" disabled>
-                          Choose staff
-                        </option>
-                        {line.eligible.map(member => (
-                          <option key={member.staffId} value={member.staffId}>
-                            {member.firstName} {member.lastName}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {bundleId === null && (
-                      <button
-                        type="button"
-                        className="button booking-remove"
-                        onClick={() => removeLine(line.serviceId)}
-                        aria-label={`Remove ${line.serviceName}`}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <FieldErrors messages={fieldErrors.services} />
-            <FieldErrors messages={fieldErrors.serviceBundleId} />
-
-            {lines.length > 0 &&
-              (bundleId !== null && bundlePrice !== null ? (
-                <p className="booking-total">
-                  Bundle price {formatPrice(bundlePrice)} · {formatDuration(totalMinutes)}
-                  {totalPrice > bundlePrice && (
-                    <span className="booking-saving">saves {formatPrice(totalPrice - bundlePrice)}</span>
-                  )}
-                </p>
-              ) : (
-                <p className="booking-total">
-                  Total {formatDuration(totalMinutes)} · {formatPrice(totalPrice)}
-                </p>
-              ))}
-          </fieldset>
-
-          <fieldset className="booking-section">
-            <legend>Date &amp; time</legend>
-            <div className="booking-grid">
-              <label className="field">
-                Date
-                <input
-                  type="date"
-                  value={dateKey}
-                  onChange={event => setDateKey(event.target.value)}
-                />
-              </label>
-              <label className="field">
-                Start time
-                <input
-                  type="time"
-                  step={300}
-                  value={timeValue}
-                  onChange={event => setTimeValue(event.target.value)}
-                />
-              </label>
-            </div>
-            {availabilityHint !== undefined && (
-              <p className={availabilityHint ? 'booking-hint is-ok' : 'booking-hint is-blocked'}>
-                {availabilityHint
-                  ? 'This staff member is available for the selected window.'
-                  : 'This staff member is not available for the selected window — the booking may be rejected.'}
-              </p>
-            )}
-            <FieldErrors messages={fieldErrors.startsAt} />
-          </fieldset>
-
-          <label className="field">
-            Notes
-            <textarea
-              value={notes}
-              onChange={event => setNotes(event.target.value)}
-              maxLength={2000}
-              rows={2}
-            />
-            <FieldErrors messages={fieldErrors.notes} />
-          </label>
-
-          {/* Next to the submit button, so the outcome of a click is in view
-              even when the form is scrolled to the bottom. */}
-          {failure !== undefined && (
-            <p className="banner" role="alert">{failure}</p>
-          )}
-
-          <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={isSaving}>
-              {isSaving ? 'Saving…' : isEdit ? 'Save appointment' : 'Book appointment'}
-            </button>
-            <button type="button" className="button" onClick={onClose} disabled={isSaving}>
-              Cancel
-            </button>
-          </div>
+            </footer>
+          </section>
         </form>
-
       </div>
     </div>
   )

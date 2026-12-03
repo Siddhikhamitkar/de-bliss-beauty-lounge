@@ -221,7 +221,6 @@ export function BundleDrawer({ bundle, onClose, onEdit, onChanged }: BundleDrawe
             ]}
           />
         }
-        onClose={onClose}
       />
 
       {actionFailure !== undefined && (

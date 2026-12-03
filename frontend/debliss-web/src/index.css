@@ -2520,47 +2520,66 @@ input[type='radio'] {
   }
 }
 
-/* Booking dialog: the whole decision (who / what / who performs it / when) in
-   one scrollable dialog — no page hops to place a booking. */
-.booking-dialog {
-  max-width: 42rem;
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
-}
-
-.booking-head {
+/* Booking drawer: the client on the left, the service menu on the right, and
+   the date, time, total and Book button pinned to the bottom so the one click
+   that matters never needs a scroll. Shares the appointment drawer's shell. */
+.booking-drawer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.booking-close {
-  padding: 0.1rem 0.55rem;
-  font-size: 1rem;
-  line-height: 1.2;
-}
-
-.booking-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.booking-section {
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  padding: 0.8rem 0.9rem;
+  width: min(60rem, calc(100vw - 5rem));
+  height: 100%;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 18px 48px rgb(31 25 20 / 22%);
+  font-size: 0.9rem;
 }
 
-.booking-section legend {
-  font-size: 0.78rem;
+.booking-client {
+  display: flex;
+  flex: 0 0 17rem;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow-y: auto;
+  padding: 1.5rem 1.1rem;
+  background: var(--raised);
+  border-right: 1px solid var(--line);
+}
+
+.booking-client-badge {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.booking-client-badge svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.booking-panel-title {
+  margin: 0;
   color: var(--muted);
-  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.booking-client > .booking-panel-title {
+  text-align: center;
 }
 
 .segmented {
@@ -2589,10 +2608,35 @@ input[type='radio'] {
   color: var(--accent-contrast);
 }
 
-.booking-customer-search {
+/* In the narrow client panel the three choices share the width evenly. */
+.booking-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: stretch;
+  border-radius: 0.8rem;
+}
+
+.booking-modes .segment {
+  padding: 0.35rem 0.3rem;
+  border-radius: 0.65rem;
+  font-size: 0.76rem;
+  line-height: 1.15;
+}
+
+.booking-customer-search,
+.booking-stack {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.booking-stack .field,
+.booking-notes {
+  margin: 0;
+}
+
+.booking-notes {
+  margin-top: auto;
 }
 
 .booking-inline {
@@ -2611,23 +2655,28 @@ input[type='radio'] {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
-  max-height: 11rem;
+  max-height: 14rem;
   overflow: auto;
 }
 
 .booking-result {
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 0.1rem;
   width: 100%;
   border: none;
   background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
-  padding: 0.4rem 0.7rem;
+  padding: 0.45rem 0.7rem;
   cursor: pointer;
   text-align: left;
+}
+
+.booking-result span + span {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .booking-result:hover {
@@ -2639,111 +2688,148 @@ input[type='radio'] {
 }
 
 .booking-empty {
+  margin: 0;
   color: var(--muted);
   font-size: 0.82rem;
   padding: 0.4rem 0.7rem;
 }
 
 .booking-selected {
+  margin: 0;
   font-size: 0.85rem;
   color: var(--muted);
 }
 
-.booking-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 0.9rem;
+/* Right panel: title and search on top, the menu scrolls, the footer stays. */
+.booking-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.booking-main-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.35rem 1.35rem 0.85rem;
+}
+
+.booking-main-head h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.booking-search {
+  border-radius: 999px;
+  padding-inline: 1rem;
+}
+
+.booking-main-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 1.35rem 1rem;
+}
+
+.booking-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.booking-category h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.booking-count {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .booking-menu {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  max-height: 13rem;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
 }
 
-/* The bundle picker sits above the individual-service menu and shares its row
-   styling; it is shorter because a salon offers far fewer bundles. */
-.booking-bundles {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  max-height: 9rem;
-  overflow: auto;
-}
-
-.booking-bundles h4 {
+.booking-category ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.35rem 0.7rem 0.15rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.booking-bundles ul {
+  padding: 0;
   list-style: none;
-  margin: 0;
-  padding: 0 0 0.3rem;
 }
 
-/* Replaces both pickers while a bundle is applied: its services are fixed, so
-   the only actions left are choosing staff per line and removing the bundle. */
+/* Each service is a card with a coloured edge, priced on the right. */
+.booking-service {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 0.7rem;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.booking-service.is-bundle {
+  border-left-color: var(--warn);
+}
+
+.booking-service:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 4px 12px rgb(31 25 20 / 8%);
+}
+
+.booking-service-name {
+  font-weight: 550;
+}
+
+.booking-service-meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Replaces the menu while a bundle is applied: its services are fixed, so the
+   only actions left are choosing staff per line and removing the bundle. */
 .booking-bundle-applied {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
   border: 1px solid var(--accent);
-  border-radius: 0.5rem;
+  border-radius: 0.7rem;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-  padding: 0.45rem 0.6rem;
+  padding: 0.6rem 0.8rem;
 }
 
 .booking-saving {
   margin-left: 0.5rem;
   font-weight: 500;
   color: var(--ok);
-}
-
-.booking-category h4 {
-  margin: 0;
-  padding: 0.35rem 0.7rem 0.15rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.booking-category ul {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0.3rem;
-}
-
-.booking-service {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.75rem;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-  text-align: left;
-}
-
-.booking-service:hover {
-  background: var(--surface);
-}
-
-.booking-service-meta {
-  color: var(--muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
 }
 
 .booking-lines {
@@ -2760,9 +2846,10 @@ input[type='radio'] {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0.4rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--accent) 5%, var(--raised));
+  padding: 0.55rem 0.75rem;
 }
 
 .booking-line-main {
@@ -2781,7 +2868,7 @@ input[type='radio'] {
 
 .booking-line-staff select {
   font-size: 0.82rem;
-  padding: 0.2rem 0.4rem;
+  padding: 0.25rem 0.45rem;
 }
 
 .booking-remove {
@@ -2790,12 +2877,48 @@ input[type='radio'] {
   line-height: 1.3;
 }
 
+.booking-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem 1.35rem 1.1rem;
+  background: var(--raised);
+  border-top: 1px solid var(--line);
+}
+
+.booking-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.booking-when .field {
+  margin: 0;
+}
+
+.booking-total-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.booking-total-block > span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.booking-total-block strong,
 .booking-total {
-  font-size: 0.85rem;
-  font-weight: 600;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .booking-hint {
+  margin: 0;
   font-size: 0.8rem;
 }
 
@@ -2807,28 +2930,119 @@ input[type='radio'] {
   color: var(--danger);
 }
 
+.booking-foot-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.6rem;
+}
+
+.booking-foot-actions .button {
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 720px) {
+  .booking-drawer {
+    flex-direction: column;
+    width: 100vw;
+    overflow-y: auto;
+    border-radius: 0;
+  }
+
+  .booking-client {
+    flex: none;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .booking-main-body {
+    overflow: visible;
+  }
+
+  .booking-foot {
+    position: sticky;
+    bottom: 0;
+  }
+
+  .booking-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-total-block {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
 /* Detail drawer: the shared LIST → RECORD pattern for Customers, Services and
    Staff. The list stays visible behind a light veil; record actions happen
    here instead of on a separate page. */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 30;
   display: flex;
   justify-content: flex-end;
   background: rgb(31 25 20 / 28%);
 }
 
+/* The dialog element is a transparent shell: the floating close button on the
+   left, then the rounded panel that holds the record. Same look as the
+   appointment and booking drawers. */
 .drawer {
-  width: min(28rem, 100%);
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: min(calc(28rem + 3.75rem + 0.6rem + 2px), 100%);
   height: 100%;
+  padding: 0.6rem 0.6rem 0.6rem 3.75rem;
+  animation: drawer-in 200ms ease-out;
+}
+
+.drawer-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
   overflow-y: auto;
   background: var(--raised);
-  border-left: 1px solid var(--line);
-  box-shadow: -18px 0 40px rgb(41 29 24 / 12%);
-  display: flex;
-  flex-direction: column;
-  animation: drawer-in 200ms ease-out;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 18px 48px rgb(31 25 20 / 22%);
+}
+
+.drawer-float-close {
+  position: absolute;
+  top: 1rem;
+  left: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgb(31 25 20 / 14%);
+  cursor: pointer;
+}
+
+.drawer-float-close:hover {
+  border-color: var(--accent);
+}
+
+.drawer-float-close svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 @keyframes drawer-in {
@@ -2855,14 +3069,19 @@ input[type='radio'] {
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
-  background: var(--raised);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 7%, var(--raised)),
+      var(--raised)
+    );
   border-bottom: 1px solid var(--line);
 }
 
 .drawer-head-top {
   display: flex;
-  align-items: flex-start;
-  gap: 0.7rem;
+  align-items: center;
+  gap: 0.8rem;
 }
 
 .drawer-head-text {
@@ -2872,7 +3091,7 @@ input[type='radio'] {
 
 .drawer-head-text h3 {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -2893,23 +3112,22 @@ input[type='radio'] {
   font-size: 0.85rem;
 }
 
-.drawer-close {
-  flex-shrink: 0;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 1.15rem;
-  line-height: 1.3;
-  cursor: pointer;
-}
+@media (max-width: 720px) {
+  .drawer {
+    width: 100%;
+    padding: 0;
+  }
 
-.drawer-close:hover {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--text);
+  .drawer-panel {
+    border-radius: 0;
+  }
+
+  .drawer-float-close {
+    top: 0.75rem;
+    left: auto;
+    right: 0.75rem;
+    z-index: 3;
+  }
 }
 
 .drawer-actions {
@@ -2954,7 +3172,11 @@ input[type='radio'] {
 /* Record drawer workspace: the record as tabs under a fixed header. Everything
    above the tab content stays put; only the chosen section body scrolls. */
 .drawer.drawer-workspace {
-  width: min(37.5rem, 100%);
+  width: min(calc(37.5rem + 3.75rem + 0.6rem + 2px), 100%);
+}
+
+/* Workspace records keep the header and tabs still; only the tab body scrolls. */
+.drawer-workspace .drawer-panel {
   overflow: hidden;
 }
 
@@ -2969,7 +3191,7 @@ input[type='radio'] {
   font-size: 0.9rem;
 }
 
-.drawer-workspace > .banner {
+.drawer-workspace .drawer-panel > .banner {
   flex-shrink: 0;
   margin: 1rem 1.5rem 0;
 }

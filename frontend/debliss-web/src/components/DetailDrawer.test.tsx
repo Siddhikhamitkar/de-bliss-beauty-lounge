@@ -15,7 +15,6 @@ function renderDrawer(onClose: () => void) {
             Edit
           </button>
         }
-        onClose={onClose}
       />
       <section className="tab-section" aria-label="Overview">
         <h4>Overview</h4>

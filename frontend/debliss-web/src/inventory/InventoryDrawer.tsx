@@ -128,7 +128,6 @@ export function InventoryDrawer({
             />
           ) : undefined
         }
-        onClose={onClose}
       />
 
       {actionFailure !== undefined && (

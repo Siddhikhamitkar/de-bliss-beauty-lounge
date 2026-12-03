@@ -52,7 +52,11 @@ export function DetailDrawer({
         aria-label={label}
         onClick={event => event.stopPropagation()}
       >
-        {children}
+        {/* Floats just outside the panel's left edge, clear of the header. */}
+        <button type="button" className="drawer-float-close" onClick={onClose} aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <div className="drawer-panel">{children}</div>
       </aside>
     </div>
   )
@@ -64,7 +68,6 @@ interface DrawerHeaderProps {
   avatar?: ReactNode
   actions?: ReactNode
   menu?: ReactNode
-  onClose: () => void
 }
 
 /** Title block plus the record's actions; stays pinned while content scrolls. */
@@ -74,7 +77,6 @@ export function DrawerHeader({
   avatar,
   actions,
   menu,
-  onClose,
 }: DrawerHeaderProps) {
   return (
     <header className="drawer-header">
@@ -84,9 +86,6 @@ export function DrawerHeader({
           <h3>{title}</h3>
           {subtitle !== undefined && <div className="drawer-head-sub">{subtitle}</div>}
         </div>
-        <button type="button" className="drawer-close" onClick={onClose} aria-label="Close">
-          ×
-        </button>
       </div>
       {(actions !== undefined || menu !== undefined) && (
         <DrawerActions>

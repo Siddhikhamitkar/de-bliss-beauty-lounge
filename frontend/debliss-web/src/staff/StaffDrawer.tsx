@@ -213,7 +213,6 @@ export function StaffDrawer({ member, onClose, onEdit, onChanged, canViewAttenda
             ]}
           />
         }
-        onClose={onClose}
       />
 
       {actionFailure !== undefined && (

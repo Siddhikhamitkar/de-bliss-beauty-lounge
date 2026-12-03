@@ -71,7 +71,6 @@ export function InvoiceDrawer({ invoice, onClose, onResumeCheckout }: InvoiceDra
             </button>
           ) : undefined
         }
-        onClose={onClose}
       />
 
       {receiptFailure !== undefined && (

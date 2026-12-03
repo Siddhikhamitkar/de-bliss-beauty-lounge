@@ -156,7 +156,6 @@ export function CustomerDrawer({
             ]}
           />
         }
-        onClose={onClose}
       />
 
       {actionFailure !== undefined && (

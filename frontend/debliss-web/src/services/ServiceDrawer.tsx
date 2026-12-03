@@ -215,7 +215,6 @@ export function ServiceDrawer({ service, onClose, onEdit, onChanged }: ServiceDr
             ]}
           />
         }
-        onClose={onClose}
       />
 
       {actionFailure !== undefined && (
