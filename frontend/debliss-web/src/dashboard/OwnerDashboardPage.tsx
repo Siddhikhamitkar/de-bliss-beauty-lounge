@@ -12,6 +12,7 @@ import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { formatDate, formatMoney, formatTime } from '../format.ts'
 import { useAsync } from '../useAsync.ts'
+import { SalesSummaryPanel } from './SalesSummaryPanel.tsx'
 import {
   CardIcon,
   CheckCircleIcon,
@@ -35,6 +36,8 @@ interface OwnerDashboardPageProps {
   onOpenAppointment: (appointmentId: string) => void
   /** A completed visit's Checkout: the app's existing checkout workspace. */
   onCheckout: (appointmentId: string) => void
+  /** Resume an open bill from the sales panel. */
+  onOpenInvoice?: (invoiceId: string) => void
 }
 
 const RANGES: { value: OwnerDashboardRange; label: string }[] = [
@@ -55,6 +58,7 @@ export function OwnerDashboardPage({
   onNavigate,
   onOpenAppointment,
   onCheckout,
+  onOpenInvoice = () => onNavigate('/billing'),
 }: OwnerDashboardPageProps) {
   const [range, setRange] = useState<OwnerDashboardRange>('Today')
   // Custom dates are salon-local ISO days; defaults cover the last week.
@@ -88,6 +92,13 @@ export function OwnerDashboardPage({
           <RefreshIcon /> Refresh
         </button>
       </header>
+
+      <SalesSummaryPanel
+        revision={revision}
+        isOwner
+        onCheckout={onCheckout}
+        onOpenInvoice={onOpenInvoice}
+      />
 
       <div className="own-range" role="group" aria-label="Reporting range">
         {RANGES.map(option => (

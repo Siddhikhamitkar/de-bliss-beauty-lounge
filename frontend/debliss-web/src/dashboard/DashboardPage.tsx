@@ -12,6 +12,7 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { formatDate, formatTime } from '../format.ts'
 import { useAsync } from '../useAsync.ts'
 import { greetingFor, relativeSince, relativeUntil } from './dashboardTime.ts'
+import { SalesSummaryPanel } from './SalesSummaryPanel.tsx'
 import {
   CalendarIcon,
   CalendarPlusIcon,
@@ -45,12 +46,15 @@ interface DashboardPageProps {
   /** A completed visit's Checkout: the app's existing checkout workspace. */
   onCheckout: (appointmentId: string) => void
   onViewAllAppointments: () => void
+  /** Resume an open bill from the sales panel. */
+  onOpenInvoice?: (invoiceId: string) => void
+  /** The owner may open any day in the sales panel; reception the last seven. */
+  isOwner?: boolean
 }
 
 /**
- * The receptionist's landing: one aggregated snapshot of today. Every number
- * is appointment workload — the endpoint deliberately carries no money, so
- * nothing owner-level can leak onto the front desk.
+ * The front desk's landing: today's takings (cash, card, tips, unpaid bills and
+ * expenses), then the floor — schedule, team, quick actions and alerts.
  */
 export function DashboardPage({
   revision = 0,
@@ -62,6 +66,8 @@ export function DashboardPage({
   onOpenBilling,
   onCheckout,
   onViewAllAppointments,
+  onOpenInvoice = () => onOpenBilling(),
+  isOwner = false,
 }: DashboardPageProps) {
   const dashboard = useAsync(() => getReceptionistDashboard(), [revision])
   // One slow tick keeps the greeting, "in N min" labels and staff statuses
@@ -101,6 +107,13 @@ export function DashboardPage({
       {dashboard.data === undefined && dashboard.failure === undefined && (
         <LoadingState label="Loading dashboard…" />
       )}
+
+      <SalesSummaryPanel
+        revision={revision}
+        isOwner={isOwner}
+        onCheckout={onCheckout}
+        onOpenInvoice={onOpenInvoice}
+      />
 
       {dashboard.data !== undefined && (
         <DashboardBody

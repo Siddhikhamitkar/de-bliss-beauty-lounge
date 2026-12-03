@@ -58,7 +58,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'settings', label: 'Settings', icon: 'settings', group: 'operations', path: '/settings', roles: ['OWNER'] },
   { key: 'packages', label: 'Packages', icon: 'packages', group: 'soon', roles: ['OWNER'] },
   { key: 'loyalty', label: 'Loyalty', icon: 'loyalty', group: 'operations', path: '/loyalty', roles: ['OWNER'] },
-  { key: 'expenses', label: 'Expenses', icon: 'expenses', group: 'soon', roles: ['OWNER'] },
+  { key: 'expenses', label: 'Expenses', icon: 'expenses', group: 'operations', path: '/expenses', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'reports', label: 'Reports', icon: 'reports', group: 'soon', roles: ['OWNER'] },
   { key: 'marketing', label: 'Marketing', icon: 'marketing', group: 'soon', roles: ['OWNER'] },
 ]

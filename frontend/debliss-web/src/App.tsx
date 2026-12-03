@@ -13,6 +13,7 @@ import { CustomersPage } from './customers/CustomersPage.tsx'
 import { DashboardPage } from './dashboard/DashboardPage.tsx'
 import { OwnerDashboardPage } from './dashboard/OwnerDashboardPage.tsx'
 import { StaffDashboardPage } from './dashboard/StaffDashboardPage.tsx'
+import { ExpensesPage } from './expenses/ExpensesPage.tsx'
 import { AppSidebar } from './layout/AppSidebar.tsx'
 import { AppTopBar } from './layout/AppTopBar.tsx'
 import { InventoryPage } from './inventory/InventoryPage.tsx'
@@ -106,6 +107,8 @@ function AppRoutes() {
             onOpenBilling={() => navigateTo('/billing')}
             onCheckout={setCheckoutAppointmentId}
             onViewAllAppointments={() => navigateTo('/calendar')}
+            onOpenInvoice={setCheckoutInvoiceId}
+            isOwner={user.roles.includes('OWNER')}
           />
         )}
         {path === '/owner/dashboard' && (
@@ -118,6 +121,7 @@ function AppRoutes() {
               navigateTo('/calendar')
             }}
             onCheckout={setCheckoutAppointmentId}
+            onOpenInvoice={setCheckoutInvoiceId}
           />
         )}
         {path === '/staff/dashboard' && <StaffDashboardPage />}
@@ -159,6 +163,7 @@ function AppRoutes() {
         {path === '/reminders' && <RemindersPage />}
         {path === '/settings' && <SettingsPage />}
         {path === '/loyalty' && <LoyaltySettingsPage />}
+        {path === '/expenses' && <ExpensesPage isOwner={user.roles.includes('OWNER')} />}
       </main>
       </div>
 

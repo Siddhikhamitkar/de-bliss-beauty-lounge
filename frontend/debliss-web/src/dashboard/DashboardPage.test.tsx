@@ -9,6 +9,19 @@ vi.mock('../api/dashboard.ts', () => ({
   getReceptionistDashboard: vi.fn(),
 }))
 
+// The sales panel loads beside the floor view; an empty day keeps it quiet.
+vi.mock('../api/sales.ts', () => ({
+  getSalesSummary: () => Promise.resolve({
+    date: '2026-10-03', isToday: true, earliestDate: '2026-09-27',
+    cash: 0, card: 0, bankTransfer: 0, other: 0, collected: 0, tips: 0, paidInvoiceCount: 0,
+    unpaidTotal: 0, unpaid: [], expensesTotal: 0, expenses: [], cashInDrawer: 0,
+  }),
+  getExpenses: () => Promise.resolve([]),
+  createExpense: vi.fn(),
+  updateExpense: vi.fn(),
+  deleteExpense: vi.fn(),
+}))
+
 const getDashboard = vi.mocked(getReceptionistDashboard)
 
 const FULL: ReceptionistDashboard = {

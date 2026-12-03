@@ -59,6 +59,7 @@ const ROUTE_ACCESS: Record<string, readonly string[]> = {
   '/salary-slips': ['OWNER'],
   '/settings': ['OWNER'],
   '/loyalty': ['OWNER'],
+  '/expenses': ['OWNER', 'RECEPTIONIST'],
 }
 
 /** A path the routing table knows; anything else falls back to the role home. */

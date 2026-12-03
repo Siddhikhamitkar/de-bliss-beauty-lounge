@@ -1,6 +1,7 @@
 using DeBliss.Domain.Billing;
 using DeBliss.Domain.Common;
 using DeBliss.Domain.Customers;
+using DeBliss.Domain.Expenses;
 using DeBliss.Domain.Identity;
 using DeBliss.Domain.Inventory;
 using DeBliss.Domain.Notifications;
@@ -51,8 +52,8 @@ public class DeBlissDbContextModelTests
     public void The_model_maps_exactly_the_core_entities()
     {
         // The core entities above plus SalarySlip, LoyaltySettings,
-        // CustomerLoyaltyTransaction and CustomerVerificationCode.
-        Assert.Equal(32, TestModel.Model.GetEntityTypes().Count());
+        // CustomerLoyaltyTransaction, CustomerVerificationCode and Expense.
+        Assert.Equal(33, TestModel.Model.GetEntityTypes().Count());
     }
 
     [Theory]
@@ -104,6 +105,7 @@ public class DeBlissDbContextModelTests
     [InlineData(typeof(InventoryProduct), "InventoryProducts")]
     [InlineData(typeof(StockMovement), "StockMovements")]
     [InlineData(typeof(SalonSettings), "SalonSettings")]
+    [InlineData(typeof(Expense), "Expenses")]
     public void Tables_are_named_explicitly(Type entityType, string tableName)
     {
         Assert.Equal(tableName, TestModel.Entity(entityType).GetTableName());

@@ -1,6 +1,7 @@
 using DeBliss.Application.Billing;
 using DeBliss.Application.Customers;
 using DeBliss.Application.Dashboard;
+using DeBliss.Application.Expenses;
 using DeBliss.Application.Identity;
 using DeBliss.Application.Imports;
 using DeBliss.Application.Inventory;
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IReceptionistDashboardService, ReceptionistDashboardService>();
         services.AddScoped<IOwnerDashboardService, OwnerDashboardService>();
+        services.AddScoped<ISalesSummaryService, SalesSummaryService>();
+        services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICustomerAccessService, CustomerAccessService>();
         services.AddScoped<ICustomerAccountService, CustomerAccountService>();

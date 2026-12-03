@@ -90,6 +90,24 @@ public static class Permissions
         /// outstanding money. Owner only; the front desk never sees money.
         /// </summary>
         public const string ViewOwnerDashboard = "dashboard.owner.read";
+
+        /// <summary>
+        /// The daily sales sheet: cash, card, tips, unpaid bills and expenses.
+        /// Owner (any day) and receptionist (today and the six days before).
+        /// </summary>
+        public const string ViewSalesSummary = "dashboard.sales.read";
+    }
+
+    public static class Expenses
+    {
+        /// <summary>Listing a day's cash expenses. Owner (any day) and receptionist (last seven days).</summary>
+        public const string ViewExpenses = "expenses.read";
+
+        /// <summary>
+        /// Adding, correcting and removing cash expenses. Receptionist for today
+        /// only; the owner for any day.
+        /// </summary>
+        public const string ManageExpenses = "expenses.manage";
     }
 
     public static class Notifications

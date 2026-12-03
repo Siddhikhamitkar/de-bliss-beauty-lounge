@@ -9,6 +9,19 @@ vi.mock('../api/dashboard.ts', () => ({
   getOwnerDashboard: vi.fn(),
 }))
 
+// The sales panel loads above the owner view; an empty day keeps it quiet.
+vi.mock('../api/sales.ts', () => ({
+  getSalesSummary: () => Promise.resolve({
+    date: '2026-10-03', isToday: true, earliestDate: null,
+    cash: 0, card: 0, bankTransfer: 0, other: 0, collected: 0, tips: 0, paidInvoiceCount: 0,
+    unpaidTotal: 0, unpaid: [], expensesTotal: 0, expenses: [], cashInDrawer: 0,
+  }),
+  getExpenses: () => Promise.resolve([]),
+  createExpense: vi.fn(),
+  updateExpense: vi.fn(),
+  deleteExpense: vi.fn(),
+}))
+
 const getOwner = vi.mocked(getOwnerDashboard)
 
 const FULL: OwnerDashboard = {

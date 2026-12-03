@@ -5292,3 +5292,383 @@ input[type='radio'] {
   gap: 0.3rem;
   font-size: 0.88rem;
 }
+
+/* ------------------------------------------------------------------ */
+/* Dashboard refresh: money first, a coloured greeting, one slim row of
+   counts, and rounder, softer panels. Overrides the base dashboard rules. */
+/* ------------------------------------------------------------------ */
+
+.dash .panel {
+  border-radius: 1rem;
+  box-shadow: 0 6px 20px rgb(31 25 20 / 6%);
+}
+
+.dash-hero {
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border: none;
+  border-radius: 1rem;
+  background: linear-gradient(120deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000));
+  color: var(--accent-contrast);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* A soft light bloom in the corner keeps the banner from looking flat. */
+.dash-hero::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -8%;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 14%), transparent 65%);
+  pointer-events: none;
+}
+
+.dash-hero-eyebrow,
+.dash-subline {
+  color: color-mix(in srgb, var(--accent-contrast) 78%, transparent);
+}
+
+.dash-greeting {
+  font-size: clamp(1.4rem, 1.1rem + 0.8vw, 1.75rem);
+}
+
+.dash-hero .dash-refresh {
+  position: relative;
+  z-index: 1;
+  border-color: color-mix(in srgb, var(--accent-contrast) 40%, transparent);
+  border-radius: 999px;
+  color: var(--accent-contrast);
+}
+
+.dash-hero .dash-refresh:hover:not(:disabled) {
+  border-color: var(--accent-contrast);
+  background: color-mix(in srgb, var(--accent-contrast) 14%, transparent);
+  color: var(--accent-contrast);
+}
+
+/* Counts: one slim row of chips — icon, number, label. */
+.dash-cards {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.dash-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.85rem;
+}
+
+.dash-card-icon {
+  grid-row: 1 / span 2;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.7rem;
+  font-size: 1.05rem;
+}
+
+.dash-card-value {
+  font-size: 1.25rem;
+}
+
+.dash-card-label {
+  font-size: 0.66rem;
+}
+
+.dash-card-foot {
+  display: none;
+}
+
+/* Quick actions: compact tiles, icon beside the title. */
+.dash-actions {
+  gap: 0.5rem;
+}
+
+.dash-action {
+  border-radius: 0.8rem;
+  padding: 0.7rem 0.8rem;
+}
+
+/* ---- Sales summary ---- */
+.sales {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 6px 20px rgb(31 25 20 / 6%);
+}
+
+.sales-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.sales-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.sales-sub {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.sales-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sales-day {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.sales-day:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--text);
+}
+
+.sales-day.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.sales-day-picker {
+  width: auto;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.sales-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+
+.sales-tile {
+  --tone: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--tone) 9%, var(--raised));
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+}
+
+.sales-tile--cash {
+  --tone: var(--ok);
+}
+
+.sales-tile--card {
+  --tone: light-dark(#3f6d8e, #8fb6d4);
+}
+
+.sales-tile--bank {
+  --tone: light-dark(#6d5a8e, #b3a1d4);
+}
+
+.sales-tile--tips {
+  --tone: var(--dash-champagne);
+}
+
+.sales-tile--expenses {
+  --tone: var(--danger);
+}
+
+.sales-tile-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sales-tile-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sales-tile-hint {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* The figure the cash count should match: the one tile in full colour. */
+.sales-tile--drawer {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+.sales-tile--drawer .sales-tile-label,
+.sales-tile--drawer .sales-tile-hint {
+  color: color-mix(in srgb, var(--accent-contrast) 80%, transparent);
+}
+
+.sales-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.sales-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--surface);
+}
+
+.sales-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sales-block-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.sales-block-total {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-block-total.is-owed {
+  color: var(--danger);
+}
+
+.sales-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.sales-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sales-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.65rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+}
+
+.sales-list-row.is-editing input {
+  min-width: 0;
+}
+
+.sales-list-row.is-editing input:first-child {
+  flex: 2;
+}
+
+.sales-list-row.is-editing input[type='number'] {
+  flex: 1;
+}
+
+.sales-list-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sales-list-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sales-list-sub {
+  color: var(--muted);
+  font-size: 0.76rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sales-list-amount {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sales-list-actions {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.expense-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+  gap: 0.45rem;
+}
+
+.expenses-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+@media (max-width: 52rem) {
+  .sales-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.button.is-danger {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+  color: var(--danger);
+}

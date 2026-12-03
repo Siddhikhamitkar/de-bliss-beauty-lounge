@@ -2,6 +2,7 @@ using DeBliss.Application.Billing.Ports;
 using DeBliss.Application.Common.Interfaces;
 using DeBliss.Application.Customers.Ports;
 using DeBliss.Application.Dashboard.Ports;
+using DeBliss.Application.Expenses.Ports;
 using DeBliss.Application.Identity.Ports;
 using DeBliss.Application.Inventory.Ports;
 using DeBliss.Application.Imports;
@@ -72,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<ISalonSettingsRepository, SalonSettingsRepository>();
         services.AddScoped<IDashboardReadStore, DashboardReadStore>();
         services.AddScoped<IOwnerDashboardReadStore, OwnerDashboardReadStore>();
+        services.AddScoped<ISalesSummaryReadStore, SalesSummaryReadStore>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAppointmentReminderRepository, AppointmentReminderRepository>();
         services.AddScoped<IReminderRuleRepository, ReminderRuleRepository>();

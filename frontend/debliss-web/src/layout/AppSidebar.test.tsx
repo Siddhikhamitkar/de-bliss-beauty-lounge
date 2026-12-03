@@ -39,12 +39,12 @@ describe('AppSidebar', () => {
 
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
 
-    for (const label of ['Dashboard', 'Calendar', 'Customers', 'Services', 'Staff', 'Billing', 'Inventory']) {
+    for (const label of ['Dashboard', 'Calendar', 'Customers', 'Services', 'Staff', 'Billing', 'Inventory', 'Expenses']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
     }
 
     // Future modules must not clutter the receptionist rail.
-    for (const label of ['Packages', 'Loyalty', 'Expenses', 'Reports', 'Marketing', 'Settings']) {
+    for (const label of ['Packages', 'Loyalty', 'Reports', 'Marketing', 'Settings']) {
       expect(screen.queryByRole('button', { name: new RegExp(`^${label}`) })).not.toBeInTheDocument()
     }
   })
@@ -57,8 +57,9 @@ describe('AppSidebar', () => {
     // Inventory is built now: enabled, like the other operational modules.
     expect(screen.getByRole('button', { name: 'Inventory' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Loyalty' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Expenses' })).toBeEnabled()
 
-    for (const label of ['Packages', 'Expenses', 'Reports', 'Marketing']) {
+    for (const label of ['Packages', 'Reports', 'Marketing']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeDisabled()
     }
   })
