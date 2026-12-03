@@ -2093,7 +2093,9 @@ input[type='radio'] {
   text-overflow: ellipsis;
 }
 
-/* Details panel: a working drawer, not a page. */
+/* Appointment drawer: two panels side by side — the customer on the left, the
+   booking on the right under a coloured date header — with the total and the
+   one next action pinned to the bottom. */
 .cal-backdrop {
   position: fixed;
   inset: 0;
@@ -2103,96 +2105,275 @@ input[type='radio'] {
   background: rgb(31 25 20 / 25%);
 }
 
-.cal-details {
-  width: min(26rem, 100%);
-  height: 100%;
-  overflow: auto;
-  background: var(--raised);
-  border-left: 1px solid var(--line);
-  padding: 1.25rem;
+.cal-drawer-shell {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0.6rem 0.6rem 0.6rem 3.75rem;
+}
+
+.cal-drawer-close {
+  position: absolute;
+  top: 1rem;
+  left: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgb(31 25 20 / 14%);
+  cursor: pointer;
+}
+
+.cal-drawer-close:hover {
+  border-color: var(--accent);
+}
+
+.cal-drawer-close svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.cal-details {
+  display: flex;
+  width: min(48rem, calc(100vw - 5rem));
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 18px 48px rgb(31 25 20 / 22%);
   font-size: 0.9rem;
 }
 
-.cal-details-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+.cal-drawer-message {
+  flex: 1;
+  padding: 1.5rem;
 }
 
-.cal-details-head h3 {
-  margin: 0 0 0.35rem;
-  font-size: 1.1rem;
+/* Left panel: who the visit is for. */
+.cal-drawer-client {
+  display: flex;
+  flex: 0 0 15.5rem;
+  flex-direction: column;
+  gap: 1.1rem;
+  overflow-y: auto;
+  padding: 1.5rem 1.1rem;
+  background: var(--raised);
+  border-right: 1px solid var(--line);
+}
+
+.cal-drawer-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.cal-drawer-identity h3 {
+  margin: 0.55rem 0 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.cal-drawer-avatar {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 600;
 }
 
 .cal-details-phone {
-  color: var(--muted);
-}
-
-.cal-details .detail-grid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.35rem 0.9rem;
   margin: 0;
-}
-
-.cal-details .detail-grid dt {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
-.cal-details .detail-grid dd {
+.cal-drawer-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
   margin: 0;
+  padding: 0 0 1.1rem;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.cal-drawer-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.cal-drawer-fact-label {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .cal-details-services h4,
 .cal-details-notes h4,
 .cal-details-reminders h4 {
   margin: 0 0 0.4rem;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
-.cal-details-services ul {
-  list-style: none;
+.cal-details-notes p {
   margin: 0;
-  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Right panel: when, what, and what happens next. */
+.cal-drawer-booking {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 10%, var(--surface)) 0,
+      var(--surface) 14rem
+    );
+}
+
+.cal-drawer-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.35rem 3.25rem;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+  color: var(--accent-contrast);
+}
+
+.cal-drawer-date {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+.cal-drawer-time {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.cal-drawer-status {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent-contrast) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-contrast) 16%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cal-drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  margin-top: -2.25rem;
+  overflow-y: auto;
+  padding: 0 1.1rem 1rem;
+}
+
+.cal-drawer-card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  box-shadow: 0 6px 18px rgb(31 25 20 / 8%);
 }
 
-.cal-details-services li {
+.cal-drawer-card-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.cal-details-service-name em {
-  display: block;
-  font-style: normal;
+.cal-drawer-card-head h4 {
+  margin: 0;
+}
+
+.cal-drawer-card-head > span {
   color: var(--muted);
   font-size: 0.78rem;
 }
 
-.cal-details-service-staff {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.82rem;
+.cal-details-services ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-details-services li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0 0.15rem 0.75rem;
+  border-left: 3px solid var(--muted);
+}
+
+.cal-details-service-name {
+  font-weight: 550;
+}
+
+.cal-details-service-name em {
+  display: block;
+  margin-top: 0.15rem;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.cal-drawer-line-price {
+  font-weight: 550;
   white-space: nowrap;
 }
 
 .cal-details-saving {
-  margin: 0.5rem 0 0;
+  margin: 0;
   font-size: 0.78rem;
   color: var(--muted);
+}
+
+.cal-details-reason .field {
+  margin: 0;
+}
+
+.cal-details-reason .dialog-actions {
+  margin: 0;
 }
 
 .cal-color-dot {
@@ -2229,20 +2410,114 @@ input[type='radio'] {
   color: var(--muted);
 }
 
-.cal-details-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.cal-details-actions .button {
-  font-size: 0.82rem;
-  padding: 0.3rem 0.7rem;
-}
-
 .cal-details-hint {
+  margin: 0;
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.cal-drawer-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+  background: var(--raised);
+  border-top: 1px solid var(--line);
+}
+
+.cal-drawer-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cal-drawer-total > span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cal-drawer-total strong {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.cal-drawer-total .was-price {
+  display: inline;
+  margin: 0 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.cal-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cal-drawer-more {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cal-drawer-more:hover {
+  border-color: var(--accent);
+}
+
+/* The footer menu opens upward: there is no room below the drawer's bottom edge. */
+.cal-drawer-actions .row-menu-list {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 0.35rem);
+  left: 0;
+}
+
+.cal-drawer-main {
+  flex: 1;
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 720px) {
+  .cal-drawer-shell {
+    padding: 0;
+  }
+
+  .cal-drawer-close {
+    top: 0.75rem;
+    left: auto;
+    right: 0.75rem;
+    z-index: 1;
+  }
+
+  .cal-details {
+    flex-direction: column;
+    width: 100vw;
+    overflow-y: auto;
+    border-radius: 0;
+  }
+
+  .cal-drawer-client {
+    flex: none;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cal-drawer-body {
+    overflow: visible;
+  }
 }
 
 /* Booking dialog: the whole decision (who / what / who performs it / when) in
@@ -3102,7 +3377,7 @@ input[type='radio'] {
 }
 
 .checkout-panel {
-  max-width: 46rem;
+  max-width: 74rem;
   margin: 0 auto;
 }
 
@@ -3134,10 +3409,6 @@ input[type='radio'] {
   text-align: right;
 }
 
-.checkout-totals {
-  margin-top: 0.5rem;
-}
-
 /* The receptionist's quote line: the number being paid, set loud. */
 .checkout-total-row {
   display: flex;
@@ -3161,26 +3432,6 @@ input[type='radio'] {
 .checkout-total-row .checkout-total-value {
   font-size: 1.3rem;
   font-weight: 650;
-}
-
-.checkout-discount-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 8rem) auto;
-  align-items: end;
-  gap: 0.6rem;
-}
-
-.checkout-discount-parts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.6rem;
-}
-
-.checkout-discount-preview {
-  padding-bottom: 0.55rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  white-space: nowrap;
 }
 
 .checkout-pay-grid {
@@ -3210,6 +3461,461 @@ input[type='radio'] {
   letter-spacing: 0.03em;
 }
 
+/* Two-column checkout: everything the desk changes on the left, a summary that
+   stays in view on the right with the number to collect and the pay button. */
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.checkout-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.checkout-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.checkout-card .field {
+  margin: 0;
+}
+
+.checkout-card-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.checkout-main .checkout-loyalty {
+  margin: 0;
+}
+
+.checkout-product-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto;
+  gap: 0.6rem;
+}
+
+/* Coupon, manual discount and tip side by side on a wide screen. */
+.checkout-adjustments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.checkout-split-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.checkout-method-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.checkout-method-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 5.5rem;
+  padding: 0.9rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.checkout-method-tile:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+/* The radio stays in the page for keyboards and screen readers; the tile is what shows. */
+.checkout-method-tile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkout-method-tile:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.checkout-method-tile:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--raised));
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.checkout-method-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.checkout-close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.checkout-close:hover {
+  border-color: var(--accent);
+}
+
+.checkout-close svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.checkout-summary {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.checkout-summary-customer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.checkout-summary-customer > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.checkout-summary-customer strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkout-summary-customer span:not(.checkout-summary-avatar) {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.checkout-summary-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.checkout-summary-totals {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.checkout-summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkout-summary-actions .button {
+  width: 100%;
+  justify-content: center;
+  padding-block: 0.7rem;
+}
+
+.checkout-summary-actions .row-subtext {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.checkout-items-scroll {
+  overflow-y: auto;
+}
+
+/* Loyalty and payment share a row so the whole bill fits one desktop screen. */
+.checkout-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.checkout-pair .checkout-loyalty {
+  gap: 0.55rem;
+}
+
+/* Half width: the three figures stay on one row, sized down to fit. */
+.checkout-pair .checkout-loyalty-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.checkout-pair .checkout-loyalty-stat {
+  padding: 0.5rem 0.55rem;
+}
+
+.checkout-pair .checkout-loyalty-stat span {
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+}
+
+.checkout-pair .checkout-loyalty-stat strong {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.checkout-pair .checkout-loyalty-stat small {
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkout-summary-actions {
+  margin-top: auto;
+}
+
+/* Desktop: the checkout fills the window exactly. The form and summary sit
+   side by side, a long item list scrolls inside its own card, and the page
+   itself never needs a scrollbar. */
+@media (min-width: 1000px) and (min-height: 620px) {
+  .checkout-overlay {
+    display: flex;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .checkout-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .checkout-head {
+    margin-bottom: 0.5rem;
+  }
+
+  .checkout-layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .checkout-main {
+    min-height: 0;
+    overflow-y: auto;
+    gap: 0.7rem;
+  }
+
+  .checkout-card,
+  .checkout-main .checkout-loyalty {
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .checkout-items-scroll {
+    max-height: 9.5rem;
+  }
+
+  .checkout-method-tile {
+    min-height: 3.75rem;
+    padding: 0.6rem;
+  }
+
+  .checkout-summary {
+    position: static;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .checkout-adjustments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .checkout-layout,
+  .checkout-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkout-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .checkout-overlay {
+    padding: 1rem;
+  }
+
+  .checkout-method-tiles,
+  .checkout-pay-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkout-method-tile {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
+
+/* Checkout loyalty: a quiet card with three glanceable figures, not a form dump. */
+.checkout-loyalty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.25rem 0 1rem;
+  padding: 1rem 1.1rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.checkout-loyalty .row-subtext {
+  margin: 0;
+}
+
+.checkout-loyalty-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.checkout-loyalty-head h4 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.checkout-loyalty-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.checkout-loyalty-badge.is-on {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+
+.checkout-loyalty-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+
+.checkout-loyalty-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.checkout-loyalty-stat span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.checkout-loyalty-stat strong {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.checkout-loyalty-stat small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.checkout-loyalty-rules {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.checkout-loyalty-redeem {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.checkout-loyalty-redeem .field {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.checkout-loyalty-remove {
+  align-self: flex-start;
+}
+
 /* Payment methods: big, glanceable targets for a fast checkout. */
 .payment-methods {
   display: flex;
@@ -3231,13 +3937,6 @@ input[type='radio'] {
 .payment-method:has(input:checked) {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-
-.checkout-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 1rem;
 }
 
 /* The owner's tax settings: a short, focused form — nothing else competes. */

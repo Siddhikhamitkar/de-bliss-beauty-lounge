@@ -325,7 +325,7 @@ describe('CheckoutPage', () => {
     expect(screen.getByText('AED 210.00')).toBeInTheDocument()
     expect(screen.getByLabelText('Amount collected')).toHaveValue(210)
 
-    await user.click(screen.getByRole('radio', { name: '10%' }))
+    await user.selectOptions(screen.getByLabelText('Tip'), '10')
 
     // The percentage rides on the post-VAT amount — 10% of 210.00, never of 200.00.
     expect(screen.getByText('Tip (10%)')).toBeInTheDocument()
@@ -370,7 +370,7 @@ describe('CheckoutPage', () => {
     renderCheckout()
     await screen.findByText('Balayage')
 
-    await user.click(screen.getByRole('radio', { name: 'Custom' }))
+    await user.selectOptions(screen.getByLabelText('Tip'), 'custom')
     await user.type(screen.getByLabelText('Custom tip amount'), '15')
     await user.tab()
 
@@ -401,7 +401,7 @@ describe('CheckoutPage', () => {
 
     renderCheckout()
 
-    expect(await screen.findByRole('radio', { name: '10%' })).toBeChecked()
+    expect(await screen.findByLabelText('Tip')).toHaveValue('10')
     expect(screen.getByText('Tip (10%)')).toBeInTheDocument()
     expect(screen.getByText('+AED 20.00')).toBeInTheDocument()
     expect(screen.getByText('AED 220.00')).toBeInTheDocument()
@@ -415,10 +415,10 @@ describe('CheckoutPage', () => {
     renderCheckout()
     await screen.findByText('Balayage')
 
-    await user.click(screen.getByRole('radio', { name: '10%' }))
+    await user.selectOptions(screen.getByLabelText('Tip'), '10')
     expect(screen.getByText('AED 220.00')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('radio', { name: 'No tip' }))
+    await user.selectOptions(screen.getByLabelText('Tip'), 'none')
 
     expect(screen.queryByText('Tip (10%)')).not.toBeInTheDocument()
     expect(screen.getAllByText('AED 200.00')).toHaveLength(2)
@@ -748,7 +748,7 @@ describe('CheckoutPage', () => {
       fireEvent.change(input, { target: { value: '20' } })
       await waitFor(() => expect(screen.getByLabelText('Amount collected')).toHaveValue(189))
       expect(getCheckoutPreview).toHaveBeenLastCalledWith('inv1', expect.objectContaining({ loyaltyPointsToRedeem: 20 }))
-      expect(within(screen.getByRole('region', { name: 'Checkout loyalty' })).getByText('−AED 20.00')).toBeInTheDocument()
+      expect(within(screen.getByRole('complementary', { name: 'Checkout summary' })).getByText('−AED 20.00')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Complete Payment' }))
       expect(checkoutInvoice).toHaveBeenCalledWith('inv1', expect.objectContaining({ loyaltyPointsToRedeem: 20, amount: 189 }))
       const printed = await screen.findByRole('article', { name: 'Receipt INV-2026-0001' })
@@ -820,7 +820,7 @@ describe('CheckoutPage', () => {
       fireEvent.change(await screen.findByLabelText('Loyalty points to redeem'), { target: { value: '20' } })
       await waitFor(() => expect(getCheckoutPreview).toHaveBeenLastCalledWith('inv1', expect.objectContaining({ loyaltyPointsToRedeem: 20 })))
       const user = userEvent.setup()
-      if (kind === 'tip') await user.click(screen.getByRole('radio', { name: '10%' }))
+      if (kind === 'tip') await user.selectOptions(screen.getByLabelText('Tip'), '10')
       else {
         fireEvent.change(screen.getByPlaceholderText('e.g. BLISS20'), { target: { value: 'BLISS20' } })
         await user.click(screen.getByRole('button', { name: 'Apply' }))

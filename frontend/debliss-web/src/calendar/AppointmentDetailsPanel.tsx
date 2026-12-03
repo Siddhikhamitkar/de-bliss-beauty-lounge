@@ -5,6 +5,8 @@ import { getAppointmentReminders } from '../api/reminders.ts'
 import type { AppointmentReminder } from '../api/reminders.ts'
 import { getAppointment, setAppointmentStatus } from '../api/scheduling.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { RowActionMenu } from '../components/RowActionMenu.tsx'
+import type { RowAction } from '../components/RowActionMenu.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { formatDateTime, formatDuration, formatPrice } from '../format.ts'
 import { useAsync } from '../useAsync.ts'
@@ -29,6 +31,18 @@ const STATUS_ACTION_LABELS: Record<string, string> = {
   Completed: 'Complete',
   Cancelled: 'Cancel',
   NoShow: 'No show',
+}
+
+/** Status as the desk says it, for the badge in the drawer's header. */
+const STATUS_LABELS: Record<string, string> = {
+  Pending: 'Pending',
+  Confirmed: 'Confirmed',
+  CheckedIn: 'Checked in',
+  InProgress: 'In progress',
+  Completed: 'Completed',
+  Cancelled: 'Cancelled',
+  NoShow: 'No show',
+  Waitlisted: 'Waitlisted',
 }
 
 /** The transitions the backend allows out of each status; anything else is not offered. */
@@ -103,222 +117,274 @@ export function AppointmentDetailsPanel({
   const bundleName = current?.bundleName ?? null
   const bundlePrice = current?.bundlePrice ?? null
 
+  const transitions = current === undefined ? [] : (ALLOWED_TRANSITIONS[current.status] ?? [])
+  // One loud button moves the visit forward; everything else waits in the menu.
+  const primaryTarget = transitions.find(target => target !== 'Cancelled' && target !== 'NoShow')
+  const menuActions: RowAction[] = current === undefined ? [] : [
+    ...transitions
+      .filter(target => target !== primaryTarget)
+      .map(target => ({
+        label: STATUS_ACTION_LABELS[target],
+        isDanger: target === 'Cancelled' || target === 'NoShow',
+        onSelect: () =>
+          target === 'Cancelled' || target === 'NoShow'
+            ? setReasonFor(target)
+            : transition(target),
+      })),
+    { label: 'Edit', onSelect: () => onEdit(current) },
+  ]
+
+  const startsAt = current === undefined ? undefined : new Date(current.startsAt)
+  // Lines run back to back from the booking start, the way the backend applies them.
+  const lineStarts = (current?.services ?? []).reduce<number[]>(
+    (starts, _line, index, lines) => [
+      ...starts,
+      index === 0
+        ? (startsAt === undefined ? 0 : minutesOfDay(startsAt))
+        : starts[index - 1] + lines[index - 1].durationMinutes,
+    ],
+    [],
+  )
+
   return (
     <div className="cal-backdrop" onClick={onClose}>
-      <aside
-        className="cal-details"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Appointment details"
-        onClick={event => event.stopPropagation()}
-      >
-        {appointment.failure !== undefined && (
-          <ErrorState message={appointment.failure} onRetry={appointment.reload} />
-        )}
+      <div className="cal-drawer-shell" onClick={event => event.stopPropagation()}>
+        <button type="button" className="cal-drawer-close" aria-label="Close details" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
 
-        {current === undefined && appointment.failure === undefined && (
-          <LoadingState label="Loading appointment…" />
-        )}
-
-        {current !== undefined && (
-          <>
-            <div className="cal-details-head">
-              <div>
-                <h3>{current.customerName}</h3>
-                <span className={`pill status-pill status-${current.status}`}>{current.status}</span>
-              </div>
-              <button type="button" className="button" aria-label="Close details" onClick={onClose}>
-                ×
-              </button>
+        <aside
+          className="cal-details"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Appointment details"
+        >
+          {appointment.failure !== undefined && (
+            <div className="cal-drawer-message">
+              <ErrorState message={appointment.failure} onRetry={appointment.reload} />
             </div>
+          )}
 
-            {current.customerPhone !== null && (
-              <p className="cal-details-phone">{current.customerPhone}</p>
-            )}
-
-            <dl className="detail-grid">
-              <dt>Date</dt>
-              <dd>
-                {parseDayKey(dayKeyOf(new Date(current.startsAt))).toLocaleDateString(undefined, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </dd>
-              <dt>Time</dt>
-              <dd>
-                {formatClock(minutesOfDay(new Date(current.startsAt)))} –{' '}
-                {formatClock(minutesOfDay(new Date(current.endsAt)))}
-              </dd>
-              <dt>Duration</dt>
-              <dd>{formatDuration(current.totalDurationMinutes)}</dd>
-              <dt>Price</dt>
-              <dd>
-                {bundleName !== null && bundlePrice !== null ? (
-                  <>
-                    {formatPrice(bundlePrice)}
-                    <span className="was-price">{formatPrice(current.totalPrice)}</span>
-                  </>
-                ) : (
-                  formatPrice(current.totalPrice)
-                )}
-              </dd>
-              <dt>Source</dt>
-              <dd>{current.source}</dd>
-            </dl>
-
-            <div className="cal-details-services">
-              <h4>{bundleName === null ? 'Services' : `Bundle · ${bundleName}`}</h4>
-              <ul>
-                {current.services.map((line, index) => (
-                  <li key={`${line.serviceId}-${index}`}>
-                    <span className="cal-details-service-name">
-                      {line.serviceName}
-                      <em>
-                        {formatDuration(line.durationMinutes)} · {formatPrice(line.unitPrice)}
-                      </em>
-                    </span>
-                    <span className="cal-details-service-staff">
-                      <i
-                        className="cal-color-dot"
-                        style={line.staffColor === null ? {} : { background: line.staffColor }}
-                      />
-                      {line.staffFirstName} {line.staffLastName}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {bundleName !== null && bundlePrice !== null && current.totalPrice > bundlePrice && (
-                <p className="cal-details-saving">
-                  Bundle saving {formatPrice(current.totalPrice - bundlePrice)} — the services above
-                  are still performed and billed as one visit.
-                </p>
-              )}
+          {current === undefined && appointment.failure === undefined && (
+            <div className="cal-drawer-message">
+              <LoadingState label="Loading appointment…" />
             </div>
+          )}
 
-            {current.notes !== null && current.notes !== '' && (
-              <div className="cal-details-notes">
-                <h4>Notes</h4>
-                <p>{current.notes}</p>
-              </div>
-            )}
-
-            {current.cancellationReason !== null && current.cancellationReason !== '' && (
-              <div className="cal-details-notes">
-                <h4>Cancellation reason</h4>
-                <p>{current.cancellationReason}</p>
-              </div>
-            )}
-
-            <div className="cal-details-reminders">
-              <h4>WhatsApp reminders</h4>
-              {reminders.failure !== undefined && (
-                <ErrorState message={reminders.failure} onRetry={reminders.reload} />
-              )}
-              {reminders.data !== undefined && reminders.data.length === 0 && (
-                <p className="cal-details-hint">
-                  Nothing scheduled — reminders are created when the booking is confirmed.
-                </p>
-              )}
-              {reminders.data !== undefined && reminders.data.length > 0 && (
-                <ul className="cal-details-reminder-list">
-                  {reminders.data.map(reminder => (
-                    <li key={reminder.id}>
-                      <span className={`pill status-pill status-${reminder.status}`}>
-                        {reminder.status}
-                      </span>
-                      <span className="cal-details-reminder-type">{reminder.reminderType}</span>
-                      <span className="cal-details-reminder-when">{reminderTiming(reminder)}</span>
-                      {reminder.status === 'Failed' && reminder.failureReason !== null && (
-                        <span className="reminder-failure">{reminder.failureReason}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {actionFailure !== undefined && (
-              <p className="banner" role="alert">{actionFailure}</p>
-            )}
-
-            <div className="cal-details-actions">
-              {(ALLOWED_TRANSITIONS[current.status] ?? []).map(target =>
-                target === 'Cancelled' || target === 'NoShow' ? (
-                  <button
-                    key={target}
-                    type="button"
-                    className="button"
-                    disabled={busy}
-                    onClick={() => setReasonFor(reasonFor === target ? null : target)}
-                  >
-                    {STATUS_ACTION_LABELS[target]}
-                  </button>
-                ) : (
-                  <button
-                    key={target}
-                    type="button"
-                    className={`button${target === 'Completed' || target === 'CheckedIn' ? ' button-primary' : ''}`}
-                    disabled={busy}
-                    onClick={() => transition(target)}
-                  >
-                    {STATUS_ACTION_LABELS[target]}
-                  </button>
-                ),
-              )}
-
-              {current.status === 'Completed' && (
-                <button
-                  type="button"
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={() => onCheckout(current)}
-                >
-                  Checkout
-                </button>
-              )}
-
-              <button type="button" className="button" disabled={busy} onClick={() => onEdit(current)}>
-                Edit
-              </button>
-            </div>
-
-            {reasonFor !== null && (
-              <div className="cal-details-reason">
-                <label className="field">
-                  <span>Reason for {STATUS_ACTION_LABELS[reasonFor].toLowerCase()}</span>
-                  <textarea
-                    rows={2}
-                    value={reason}
-                    onChange={event => setReason(event.target.value)}
-                  />
-                </label>
-                <div className="dialog-actions">
-                  <button type="button" className="button" onClick={() => setReasonFor(null)}>
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-primary"
-                    disabled={busy}
-                    onClick={() => transition(reasonFor)}
-                  >
-                    {STATUS_ACTION_LABELS[reasonFor]}
-                  </button>
+          {current !== undefined && startsAt !== undefined && (
+            <>
+              <section className="cal-drawer-client" aria-label="Customer">
+                <div className="cal-drawer-identity">
+                  <span className="cal-drawer-avatar" aria-hidden="true">
+                    {current.customerName.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <h3>{current.customerName}</h3>
+                  {current.customerPhone !== null && (
+                    <p className="cal-details-phone">{current.customerPhone}</p>
+                  )}
                 </div>
-              </div>
-            )}
 
-            {(ALLOWED_TRANSITIONS[current.status] ?? []).length > 0 && (
-              <p className="cal-details-hint">
-                Reschedule by dragging the booking on the grid, or edit to change services and
-                staff.
-              </p>
-            )}
-          </>
-        )}
-      </aside>
+                <ul className="cal-drawer-facts">
+                  <li>
+                    <span className="cal-drawer-fact-label">Booked via</span>
+                    <span>{current.source}</span>
+                  </li>
+                  <li>
+                    <span className="cal-drawer-fact-label">Created</span>
+                    <span>{formatDateTime(current.createdAt)}</span>
+                  </li>
+                </ul>
+
+                {current.notes !== null && current.notes !== '' && (
+                  <div className="cal-details-notes">
+                    <h4>Notes</h4>
+                    <p>{current.notes}</p>
+                  </div>
+                )}
+
+                {current.cancellationReason !== null && current.cancellationReason !== '' && (
+                  <div className="cal-details-notes">
+                    <h4>Cancellation reason</h4>
+                    <p>{current.cancellationReason}</p>
+                  </div>
+                )}
+
+                <div className="cal-details-reminders">
+                  <h4>WhatsApp reminders</h4>
+                  {reminders.failure !== undefined && (
+                    <ErrorState message={reminders.failure} onRetry={reminders.reload} />
+                  )}
+                  {reminders.data !== undefined && reminders.data.length === 0 && (
+                    <p className="cal-details-hint">
+                      Nothing scheduled — reminders are created when the booking is confirmed.
+                    </p>
+                  )}
+                  {reminders.data !== undefined && reminders.data.length > 0 && (
+                    <ul className="cal-details-reminder-list">
+                      {reminders.data.map(reminder => (
+                        <li key={reminder.id}>
+                          <span className={`pill status-pill status-${reminder.status}`}>
+                            {reminder.status}
+                          </span>
+                          <span className="cal-details-reminder-type">{reminder.reminderType}</span>
+                          <span className="cal-details-reminder-when">{reminderTiming(reminder)}</span>
+                          {reminder.status === 'Failed' && reminder.failureReason !== null && (
+                            <span className="reminder-failure">{reminder.failureReason}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+
+              <section className="cal-drawer-booking" aria-label="Booking">
+                <header className="cal-drawer-hero">
+                  <div>
+                    <p className="cal-drawer-date">
+                      {parseDayKey(dayKeyOf(startsAt)).toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </p>
+                    <p className="cal-drawer-time">
+                      {formatClock(minutesOfDay(startsAt))} – {formatClock(minutesOfDay(new Date(current.endsAt)))}
+                      {' · '}
+                      {formatDuration(current.totalDurationMinutes)}
+                    </p>
+                  </div>
+                  <span className={`cal-drawer-status status-${current.status}`}>
+                    {STATUS_LABELS[current.status] ?? current.status}
+                  </span>
+                </header>
+
+                <div className="cal-drawer-body">
+                  <div className="cal-drawer-card cal-details-services">
+                    <div className="cal-drawer-card-head">
+                      <h4>{bundleName === null ? 'Services' : `Bundle · ${bundleName}`}</h4>
+                      <span>{formatDuration(current.totalDurationMinutes)} total</span>
+                    </div>
+                    <ul>
+                      {current.services.map((line, index) => {
+                        return (
+                          <li
+                            key={`${line.serviceId}-${index}`}
+                            style={line.staffColor === null ? {} : { borderLeftColor: line.staffColor }}
+                          >
+                            <span className="cal-details-service-name">
+                              {line.serviceName}
+                              <em>
+                                {formatClock(lineStarts[index])} · {formatDuration(line.durationMinutes)} ·{' '}
+                                {line.staffFirstName} {line.staffLastName}
+                              </em>
+                            </span>
+                            <span className="cal-drawer-line-price">{formatPrice(line.unitPrice)}</span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    {bundleName !== null && bundlePrice !== null && current.totalPrice > bundlePrice && (
+                      <p className="cal-details-saving">
+                        Bundle saving {formatPrice(current.totalPrice - bundlePrice)} — the services above
+                        are still performed and billed as one visit.
+                      </p>
+                    )}
+                  </div>
+
+                  {reasonFor !== null && (
+                    <div className="cal-drawer-card cal-details-reason">
+                      <label className="field">
+                        <span>Reason for {STATUS_ACTION_LABELS[reasonFor].toLowerCase()}</span>
+                        <textarea
+                          rows={2}
+                          value={reason}
+                          onChange={event => setReason(event.target.value)}
+                        />
+                      </label>
+                      <div className="dialog-actions">
+                        <button type="button" className="button" onClick={() => setReasonFor(null)}>
+                          Back
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          disabled={busy}
+                          onClick={() => transition(reasonFor)}
+                        >
+                          {STATUS_ACTION_LABELS[reasonFor]}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {actionFailure !== undefined && (
+                    <p className="banner" role="alert">{actionFailure}</p>
+                  )}
+
+                  {transitions.length > 0 && (
+                    <p className="cal-details-hint">
+                      Reschedule by dragging the booking on the grid, or edit to change services and
+                      staff.
+                    </p>
+                  )}
+                </div>
+
+                <footer className="cal-drawer-foot">
+                  <div className="cal-drawer-total">
+                    <span>Total</span>
+                    <strong>
+                      {bundleName !== null && bundlePrice !== null ? (
+                        <>
+                          <span className="was-price">{formatPrice(current.totalPrice)}</span>
+                          {formatPrice(bundlePrice)}
+                        </>
+                      ) : (
+                        formatPrice(current.totalPrice)
+                      )}
+                    </strong>
+                  </div>
+                  <div className="cal-drawer-actions">
+                    <RowActionMenu
+                      label="More actions"
+                      actions={menuActions}
+                      triggerClassName="cal-drawer-more"
+                    />
+                    {current.status === 'Completed' ? (
+                      <button
+                        type="button"
+                        className="button button-primary cal-drawer-main"
+                        disabled={busy}
+                        onClick={() => onCheckout(current)}
+                      >
+                        Checkout
+                      </button>
+                    ) : primaryTarget !== undefined ? (
+                      <button
+                        type="button"
+                        className="button button-primary cal-drawer-main"
+                        disabled={busy}
+                        onClick={() => transition(primaryTarget)}
+                      >
+                        {STATUS_ACTION_LABELS[primaryTarget]}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="button cal-drawer-main"
+                        disabled={busy}
+                        onClick={() => onEdit(current)}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                </footer>
+              </section>
+            </>
+          )}
+        </aside>
+      </div>
     </div>
   )
 }

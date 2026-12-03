@@ -421,6 +421,8 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
 
   const hasProductLines = record?.items.some(isProductLine) ?? false
 
+  const customerLabel = record?.customerName ?? record?.walkInCustomerName ?? 'Walk-in customer'
+
   return (
     <div className="checkout-overlay" role="dialog" aria-modal="true" aria-label="Checkout">
       <div className="checkout-panel">
@@ -429,12 +431,12 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
             <h2>Checkout</h2>
             {record !== undefined && (
               <p className="checkout-customer">
-                {record.invoiceNumber} · {record.customerName ?? record.walkInCustomerName ?? 'Walk-in customer'}
+                {record.invoiceNumber} · {customerLabel}
               </p>
             )}
           </div>
-          <button type="button" className="button" onClick={onClose}>
-            Cancel
+          <button type="button" className="checkout-close" aria-label="Close checkout" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </header>
 
@@ -458,129 +460,398 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
         )}
 
         {record !== undefined && record.status === 'Draft' && (
-          <section className="panel" aria-label="Checkout details">
-            {record.items.length === 0 ? (
-              <EmptyState>No items yet — add a retail product below.</EmptyState>
-            ) : (
-              <table className="grid checkout-items">
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col" className="numeric">Qty</th>
-                    <th scope="col" className="numeric">Price</th>
-                    <th scope="col" className="numeric">Amount</th>
-                    {hasProductLines && <th scope="col">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.items.map(item => (
-                    <tr key={item.id}>
-                      <td>{item.description}</td>
-                      {isProductLine(item) ? (
-                        <td className="numeric">
-                          <input
-                            type="number"
-                            className="checkout-qty-input"
-                            aria-label={`Quantity of ${item.description}`}
-                            min="0.01"
-                            step="0.01"
-                            value={qtyEdits[item.id] ?? String(item.quantity)}
-                            disabled={lineBusy}
-                            onChange={event =>
-                              setQtyEdits(current => ({
-                                ...current,
-                                [item.id]: event.target.value,
-                              }))
-                            }
-                            onBlur={() => commitQuantity(item)}
-                            onKeyDown={event => {
-                              if (event.key === 'Enter') {
-                                commitQuantity(item)
-                              }
-                            }}
-                          />
-                        </td>
-                      ) : (
-                        <td className="numeric">{item.quantity}</td>
-                      )}
-                      <td className="numeric">{formatPrice(item.unitPrice)}</td>
-                      <td className="numeric">{formatPrice(item.lineTotal)}</td>
-                      {hasProductLines && (
-                        <td>
-                          {isProductLine(item) && (
-                            <button
-                              type="button"
-                              className="button"
-                              disabled={lineBusy}
-                              onClick={() => removeLine(item)}
-                            >
-                              Remove
-                            </button>
+          <section className="checkout-layout" aria-label="Checkout details">
+            <div className="checkout-main">
+              <div className="checkout-card">
+                <h3 className="checkout-card-title">Items</h3>
+                {record.items.length === 0 ? (
+                  <EmptyState>No items yet — add a retail product below.</EmptyState>
+                ) : (
+                  <div className="checkout-items-scroll">
+                  <table className="grid checkout-items">
+                    <thead>
+                      <tr>
+                        <th scope="col">Item</th>
+                        <th scope="col" className="numeric">Qty</th>
+                        <th scope="col" className="numeric">Price</th>
+                        <th scope="col" className="numeric">Amount</th>
+                        {hasProductLines && <th scope="col">Actions</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {record.items.map(item => (
+                        <tr key={item.id}>
+                          <td>{item.description}</td>
+                          {isProductLine(item) ? (
+                            <td className="numeric">
+                              <input
+                                type="number"
+                                className="checkout-qty-input"
+                                aria-label={`Quantity of ${item.description}`}
+                                min="0.01"
+                                step="0.01"
+                                value={qtyEdits[item.id] ?? String(item.quantity)}
+                                disabled={lineBusy}
+                                onChange={event =>
+                                  setQtyEdits(current => ({
+                                    ...current,
+                                    [item.id]: event.target.value,
+                                  }))
+                                }
+                                onBlur={() => commitQuantity(item)}
+                                onKeyDown={event => {
+                                  if (event.key === 'Enter') {
+                                    commitQuantity(item)
+                                  }
+                                }}
+                              />
+                            </td>
+                          ) : (
+                            <td className="numeric">{item.quantity}</td>
                           )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                          <td className="numeric">{formatPrice(item.unitPrice)}</td>
+                          <td className="numeric">{formatPrice(item.lineTotal)}</td>
+                          {hasProductLines && (
+                            <td>
+                              {isProductLine(item) && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  disabled={lineBusy}
+                                  onClick={() => removeLine(item)}
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  </div>
+                )}
 
-            <div className="field">
-              <span>Add retail product</span>
-              <div className="checkout-discount-row">
-                <select
-                  name="product"
-                  aria-label="Retail product"
-                  value={selectedProductId}
-                  disabled={lineBusy}
-                  onChange={event => setSelectedProductId(event.target.value)}
-                >
-                  <option value="">Select a product…</option>
-                  {(products.data ?? []).map(product => (
-                    <option
-                      key={product.id}
-                      value={product.id}
-                      disabled={product.currentStock <= 0}
+                <div className="field">
+                  <span>Add retail product</span>
+                  <div className="checkout-product-row">
+                    <select
+                      name="product"
+                      aria-label="Retail product"
+                      value={selectedProductId}
+                      disabled={lineBusy}
+                      onChange={event => setSelectedProductId(event.target.value)}
                     >
-                      {productOptionLabel(product)}
-                      {product.currentStock <= 0 ? ' — out of stock' : ''}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  name="productQuantity"
-                  aria-label="Product quantity"
-                  min="0.01"
-                  step="0.01"
-                  value={productQty}
-                  disabled={lineBusy}
-                  onChange={event => setProductQty(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="button"
-                  disabled={
-                    lineBusy || selectedProductId === '' || parseNumber(productQty) === null
-                  }
-                  onClick={addProduct}
-                >
-                  Add
-                </button>
+                      <option value="">Select a product…</option>
+                      {(products.data ?? []).map(product => (
+                        <option
+                          key={product.id}
+                          value={product.id}
+                          disabled={product.currentStock <= 0}
+                        >
+                          {productOptionLabel(product)}
+                          {product.currentStock <= 0 ? ' — out of stock' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      name="productQuantity"
+                      aria-label="Product quantity"
+                      min="0.01"
+                      step="0.01"
+                      value={productQty}
+                      disabled={lineBusy}
+                      onChange={event => setProductQty(event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={
+                        lineBusy || selectedProductId === '' || parseNumber(productQty) === null
+                      }
+                      onClick={addProduct}
+                    >
+                      Add
+                    </button>
+                  </div>
+                  {products.data !== undefined && products.data.length === 0 && (
+                    <p className="row-subtext">No active retail products in the catalogue.</p>
+                  )}
+                  {products.failure !== undefined && (
+                    <p className="banner" role="alert">{products.failure}</p>
+                  )}
+                  {lineFailure !== undefined && (
+                    <p className="banner" role="alert">{lineFailure}</p>
+                  )}
+                </div>
               </div>
-              {products.data !== undefined && products.data.length === 0 && (
-                <p className="row-subtext">No active retail products in the catalogue.</p>
-              )}
-              {products.failure !== undefined && (
-                <p className="banner" role="alert">{products.failure}</p>
-              )}
-              {lineFailure !== undefined && (
-                <p className="banner" role="alert">{lineFailure}</p>
-              )}
+
+              <div className="checkout-card">
+                <h3 className="checkout-card-title">Discounts and tip</h3>
+                <div className="checkout-adjustments">
+                  <div className="field">
+                    <span>Coupon code</span>
+                    {coupon === undefined ? (
+                      <>
+                        <div className="checkout-coupon-row">
+                          <input
+                            type="text"
+                            name="couponCode"
+                            placeholder="e.g. BLISS20"
+                            value={couponInput}
+                            disabled={couponBusy}
+                            onChange={event => setCouponInput(event.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="button"
+                            disabled={couponBusy}
+                            onClick={applyCoupon}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                        {couponFailure !== undefined && (
+                          <p className="banner" role="alert">{couponFailure}</p>
+                        )}
+                      </>
+                    ) : (
+                      <div className="checkout-applied-coupon">
+                        <strong>{coupon.code}</strong>
+                        <span>applied</span>
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={() => {
+                            setCoupon(undefined)
+                            setCouponInput('')
+                            setCouponFailure(undefined)
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                    <FieldErrors messages={fieldErrors?.['couponCode']} />
+                  </div>
+
+                  <div className="field">
+                    <span>Manual discount</span>
+                    <div className="checkout-split-row">
+                      <select
+                        name="manualDiscountType"
+                        aria-label="Discount type"
+                        value={discountType}
+                        onChange={event => setDiscountType(event.target.value as DiscountType)}
+                      >
+                        {DISCOUNT_TYPES.map(type => (
+                          <option key={type} value={type}>
+                            {DISCOUNT_TYPE_LABELS[type]}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        name="manualDiscountValue"
+                        aria-label="Discount value"
+                        min="0"
+                        step="0.01"
+                        placeholder={discountType === 'Percentage' ? '%' : formatPrice(0)}
+                        value={discountValue}
+                        onChange={event => setDiscountValue(event.target.value)}
+                      />
+                    </div>
+                    <FieldErrors
+                      messages={[
+                        ...(fieldErrors?.['manualDiscountType'] ?? []),
+                        ...(fieldErrors?.['manualDiscountValue'] ?? []),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <span>Tip</span>
+                    <div className="checkout-split-row">
+                      <select
+                        name="tipChoice"
+                        aria-label="Tip"
+                        value={tipMode === 'percentage' && tipPercentage !== null ? String(tipPercentage) : tipMode}
+                        onChange={event => {
+                          const choice = event.target.value
+                          if (choice === 'none' || choice === 'custom') {
+                            setTipMode(choice)
+                            setTipPercentage(null)
+                            saveTipChoice(null, null)
+                            return
+                          }
+                          const percentage = Number(choice)
+                          setTipMode('percentage')
+                          setTipPercentage(percentage)
+                          saveTipChoice(percentage, null)
+                        }}
+                      >
+                        <option value="none">No tip</option>
+                        {TIP_PERCENTAGE_OPTIONS.map(option => (
+                          <option key={option} value={String(option)}>{option}%</option>
+                        ))}
+                        <option value="custom">Custom amount</option>
+                      </select>
+                      {tipMode === 'custom' && (
+                        <input
+                          type="number"
+                          name="tipAmount"
+                          aria-label="Custom tip amount"
+                          min="0"
+                          step="0.01"
+                          placeholder={formatPrice(0)}
+                          value={tipCustomInput}
+                          onChange={event => setTipCustomInput(event.target.value)}
+                          onBlur={commitCustomTip}
+                          onKeyDown={event => {
+                            if (event.key === 'Enter') {
+                              commitCustomTip()
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
+                    {tipMode === 'percentage' && tipPercentage !== null && (
+                      <p className="row-subtext">
+                        {tipPercentage}% of the pre-tip total ({formatMoney(currency, tipBase)})
+                      </p>
+                    )}
+                    {tipFailure !== undefined && <p className="banner" role="alert">{tipFailure}</p>}
+                    <FieldErrors
+                      messages={[
+                        ...(fieldErrors?.['tipPercentage'] ?? []),
+                        ...(fieldErrors?.['tipAmount'] ?? []),
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="checkout-pair">
+                <section className="checkout-loyalty" aria-label="Checkout loyalty">
+                  <div className="checkout-loyalty-head">
+                    <h4>Loyalty</h4>
+                    {hasCustomer && loyalty !== undefined && (
+                      <span className={`checkout-loyalty-badge${loyalty.isEnabled ? ' is-on' : ''}`}>
+                        {loyalty.isEnabled ? 'Active' : 'Off'}
+                      </span>
+                    )}
+                  </div>
+                  {!hasCustomer ? <p className="row-subtext">Link a registered customer to the invoice to earn or redeem loyalty points.</p> : <>
+                    {quote.pending && <LoadingState label="Updating checkout quote…" />}
+                    {quote.failure !== undefined && <ErrorState message={`Checkout quote failed: ${quote.failure} Review your discounts and redemption, then retry.`} onRetry={quote.reload} />}
+                    {invalidPoints && <p className="banner" role="alert">Enter zero or a positive number of loyalty points.</p>}
+                    {loyalty !== undefined && !loyalty.isEnabled && <p className="row-subtext">Loyalty program is disabled.</p>}
+                    {loyalty !== undefined && loyalty.isEnabled && loyalty.unavailableReason !== null && <p className="row-subtext">{loyalty.unavailableReason}</p>}
+                    {loyalty !== undefined && loyalty.isEnabled && <>
+                      <div className="checkout-loyalty-stats">
+                        <div className="checkout-loyalty-stat">
+                          <span>Available</span>
+                          <strong>{loyalty.availablePoints.toFixed(2)} pts</strong>
+                          <small>Worth {formatMoney('AED', loyalty.availableValue)}</small>
+                        </div>
+                        <div className="checkout-loyalty-stat">
+                          <span>Redeemable</span>
+                          <strong>{loyalty.maximumRedeemablePoints.toFixed(2)} pts</strong>
+                          <small>Up to {formatMoney('AED', loyalty.maximumDiscount)} off</small>
+                        </div>
+                        {preview !== undefined && (
+                          <div className="checkout-loyalty-stat">
+                            <span>Will earn</span>
+                            <strong>+{preview.loyalty.pointsEarned.toFixed(2)} pts</strong>
+                            <small>Excl. VAT and tips</small>
+                          </div>
+                        )}
+                      </div>
+                      <p className="checkout-loyalty-rules">
+                        Min {loyalty.minimumRedemptionPoints.toFixed(2)} pts · up to {loyalty.maximumRedemptionPercentage}% of the invoice
+                        {loyalty.minimumInvoiceAmount !== null && ` · invoices from ${formatMoney('AED', loyalty.minimumInvoiceAmount)}`}
+                      </p>
+                      {loyalty.allowPartialRedemption ? (
+                        <div className="checkout-loyalty-redeem">
+                          <label className="field">
+                            <span>Loyalty points to redeem</span>
+                            <input type="number" min="0" max={loyalty.maximumRedeemablePoints} step="0.01" value={pointsInput} onChange={event => setPointsInput(event.target.value)} />
+                          </label>
+                          <button type="button" className="button" disabled={loyalty.maximumRedeemablePoints <= 0} onClick={() => setPointsInput(String(loyalty.maximumRedeemablePoints))}>Use maximum</button>
+                        </div>
+                      ) : (
+                        <div className="checkout-loyalty-redeem">
+                          <p className="row-subtext">Full balance only: partial amounts are not allowed.</p>
+                          <button type="button" className="button" disabled={loyalty.maximumRedeemablePoints <= 0 || loyalty.maximumRedeemablePoints !== loyalty.availablePoints} onClick={() => setPointsInput(String(loyalty.maximumRedeemablePoints))}>Redeem full balance</button>
+                        </div>
+                      )}
+                    </>}
+                    {pointsInput !== '0' && <button type="button" className="button checkout-loyalty-remove" onClick={() => setPointsInput('0')}>Remove loyalty redemption</button>}
+                    <FieldErrors messages={fieldErrors?.['loyaltyPointsToRedeem']} />
+                  </>}
+                </section>
+
+              <div className="checkout-card">
+                <h3 className="checkout-card-title">Payment</h3>
+                <div className="checkout-method-tiles" role="radiogroup" aria-label="Payment method">
+                  {PAYMENT_METHODS.map(option => (
+                    <label key={option} className="checkout-method-tile">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={option}
+                        checked={method === option}
+                        onChange={() => setMethod(option)}
+                      />
+                      <PaymentMethodIcon method={option} />
+                      <span>{PAYMENT_METHOD_LABELS[option]}</span>
+                    </label>
+                  ))}
+                </div>
+                <FieldErrors messages={fieldErrors?.['paymentMethod']} />
+
+                <div className="checkout-pay-grid">
+                  <label className="field">
+                    <span>Amount collected</span>
+                    <input
+                      type="number"
+                      name="amount"
+                      min="0"
+                      step="0.01"
+                      value={amount}
+                      onChange={event => setAmountOverride(event.target.value)}
+                    />
+                    <FieldErrors messages={fieldErrors?.['amount']} />
+                  </label>
+
+                  <label className="field">
+                    <span>{REFERENCE_LABELS[method]}</span>
+                    <input
+                      type="text"
+                      name="reference"
+                      value={reference}
+                      onChange={event => setReference(event.target.value)}
+                    />
+                    <FieldErrors messages={fieldErrors?.['reference']} />
+                  </label>
+                </div>
+              </div>
+              </div>
             </div>
 
-            <div className="checkout-totals">
-              <div className="receipt-totals">
+            <aside className="checkout-summary" aria-label="Checkout summary">
+              <div className="checkout-summary-customer">
+                <span className="checkout-summary-avatar" aria-hidden="true">
+                  {customerLabel.trim().charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <strong>{customerLabel}</strong>
+                  <span>{record.invoiceNumber} · {record.items.length} {record.items.length === 1 ? 'item' : 'items'}</span>
+                </div>
+              </div>
+
+              <dl className="receipt-totals checkout-summary-totals">
                 <div>
                   <dt>Subtotal</dt>
                   <dd>{formatMoney(currency, subtotal)}</dd>
@@ -591,217 +862,25 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
                     <dd>−{formatMoney(currency, bundleDiscount)}</dd>
                   </div>
                 )}
-              </div>
-
-              <div className="field">
-                <span>Coupon code</span>
-                {coupon === undefined ? (
-                  <>
-                    <div className="checkout-coupon-row">
-                      <input
-                        type="text"
-                        name="couponCode"
-                        placeholder="e.g. BLISS20"
-                        value={couponInput}
-                        disabled={couponBusy}
-                        onChange={event => setCouponInput(event.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="button"
-                        disabled={couponBusy}
-                        onClick={applyCoupon}
-                      >
-                        Apply
-                      </button>
-                    </div>
-                    {couponFailure !== undefined && (
-                      <p className="banner" role="alert">{couponFailure}</p>
-                    )}
-                  </>
-                ) : (
-                  <div className="checkout-applied-coupon">
-                    <strong>{coupon.code}</strong>
-                    <span>−{formatMoney(currency, couponDiscount)}</span>
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={() => {
-                        setCoupon(undefined)
-                        setCouponInput('')
-                        setCouponFailure(undefined)
-                      }}
-                    >
-                      Remove
-                    </button>
+                {couponDiscount > 0 && (
+                  <div>
+                    <dt>{coupon === undefined ? 'Coupon' : `Coupon (${coupon.code})`}</dt>
+                    <dd>−{formatMoney(currency, couponDiscount)}</dd>
                   </div>
                 )}
-                <FieldErrors messages={fieldErrors?.['couponCode']} />
-              </div>
-
-              <div className="field">
-                <span>Manual discount</span>
-                <div className="checkout-discount-row">
-                  <div className="checkout-discount-parts">
-                    <select
-                      name="manualDiscountType"
-                      aria-label="Discount type"
-                      value={discountType}
-                      onChange={event => setDiscountType(event.target.value as DiscountType)}
-                    >
-                      {DISCOUNT_TYPES.map(type => (
-                        <option key={type} value={type}>
-                          {DISCOUNT_TYPE_LABELS[type]}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      name="manualDiscountValue"
-                      aria-label="Discount value"
-                      min="0"
-                      step="0.01"
-                      placeholder={discountType === 'Percentage' ? '%' : formatPrice(0)}
-                      value={discountValue}
-                      onChange={event => setDiscountValue(event.target.value)}
-                    />
+                {manualDiscount > 0 && (
+                  <div>
+                    <dt>Manual discount</dt>
+                    <dd>−{formatMoney(currency, manualDiscount)}</dd>
                   </div>
-                  {manualDiscount > 0 && (
-                    <span className="checkout-discount-preview">
-                      −{formatMoney(currency, manualDiscount)}
-                    </span>
-                  )}
-                </div>
-                <FieldErrors
-                  messages={[
-                    ...(fieldErrors?.['manualDiscountType'] ?? []),
-                    ...(fieldErrors?.['manualDiscountValue'] ?? []),
-                  ]}
-                />
-              </div>
-
-              <div className="field">
-                <span>Tip</span>
-                <div className="payment-methods" role="radiogroup" aria-label="Tip">
-                  <label className="payment-method">
-                    <input
-                      type="radio"
-                      name="tipChoice"
-                      value="none"
-                      checked={tipMode === 'none'}
-                      onChange={() => {
-                        setTipMode('none')
-                        setTipPercentage(null)
-                        saveTipChoice(null, null)
-                      }}
-                    />
-                    No tip
-                  </label>
-                  {TIP_PERCENTAGE_OPTIONS.map(option => (
-                    <label key={option} className="payment-method">
-                      <input
-                        type="radio"
-                        name="tipChoice"
-                        value={option}
-                        checked={tipMode === 'percentage' && tipPercentage === option}
-                        onChange={() => {
-                          setTipMode('percentage')
-                          setTipPercentage(option)
-                          saveTipChoice(option, null)
-                        }}
-                      />
-                      {option}%
-                    </label>
-                  ))}
-                  <label className="payment-method">
-                    <input
-                      type="radio"
-                      name="tipChoice"
-                      value="custom"
-                      checked={tipMode === 'custom'}
-                      onChange={() => {
-                        setTipMode('custom')
-                        setTipPercentage(null)
-                        saveTipChoice(null, null)
-                      }}
-                    />
-                    Custom
-                  </label>
-                </div>
-                {tipMode === 'custom' && (
-                  <input
-                    type="number"
-                    name="tipAmount"
-                    aria-label="Custom tip amount"
-                    min="0"
-                    step="0.01"
-                    placeholder={formatPrice(0)}
-                    value={tipCustomInput}
-                    onChange={event => setTipCustomInput(event.target.value)}
-                    onBlur={commitCustomTip}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter') {
-                        commitCustomTip()
-                      }
-                    }}
-                  />
                 )}
-                {tipMode === 'percentage' && tipPercentage !== null && (
-                  <p className="row-subtext">
-                    {tipPercentage}% of the pre-tip total ({formatMoney(currency, tipBase)})
-                  </p>
+                {loyaltyDiscount > 0 && (
+                  <div>
+                    <dt>Loyalty discount</dt>
+                    <dd>−{formatMoney(currency, loyaltyDiscount)}</dd>
+                  </div>
                 )}
-                {tipFailure !== undefined && <p className="banner" role="alert">{tipFailure}</p>}
-                <FieldErrors
-                  messages={[
-                    ...(fieldErrors?.['tipPercentage'] ?? []),
-                    ...(fieldErrors?.['tipAmount'] ?? []),
-                  ]}
-                />
-              </div>
-
-              <section className="tab-section" aria-label="Checkout loyalty">
-                <div className="tab-section-head"><h4>Loyalty</h4></div>
-                {!hasCustomer ? <p className="row-subtext">Link a registered customer to the invoice to earn or redeem loyalty points.</p> : <>
-                  {quote.pending && <LoadingState label="Updating checkout quote…" />}
-                  {quote.failure !== undefined && <ErrorState message={`Checkout quote failed: ${quote.failure} Review your discounts and redemption, then retry.`} onRetry={quote.reload} />}
-                  {invalidPoints && <p className="banner" role="alert">Enter zero or a positive number of loyalty points.</p>}
-                  {loyalty !== undefined && <>
-                    <dl className="kv-grid">
-                      <dt>Available points</dt><dd>{loyalty.availablePoints.toFixed(2)}</dd>
-                      <dt>AED equivalent</dt><dd>{formatMoney('AED', loyalty.availableValue)}</dd>
-                      <dt>Maximum redeemable points</dt><dd>{loyalty.maximumRedeemablePoints.toFixed(2)}</dd>
-                      <dt>Maximum loyalty discount</dt><dd>{formatMoney('AED', loyalty.maximumDiscount)}</dd>
-                      <dt>Minimum redemption points</dt><dd>{loyalty.minimumRedemptionPoints.toFixed(2)}</dd>
-                      <dt>Maximum redemption percentage</dt><dd>{loyalty.maximumRedemptionPercentage}%</dd>
-                      {loyalty.minimumInvoiceAmount !== null && <><dt>Minimum invoice amount</dt><dd>{formatMoney('AED', loyalty.minimumInvoiceAmount)}</dd></>}
-                    </dl>
-                    {!loyalty.isEnabled && <p className="row-subtext">Loyalty program is disabled.</p>}
-                    {loyalty.unavailableReason !== null && <p className="row-subtext">{loyalty.unavailableReason}</p>}
-                    {loyalty.isEnabled && (loyalty.allowPartialRedemption ? <label className="field">
-                      <span>Loyalty points to redeem</span>
-                      <input type="number" min="0" max={loyalty.maximumRedeemablePoints} step="0.01" value={pointsInput} onChange={event => setPointsInput(event.target.value)} />
-                    </label> : <>
-                      <p className="row-subtext">Full balance only: the entire balance must fit all redemption limits. Partial amounts are not allowed.</p>
-                      <button type="button" className="button" disabled={loyalty.maximumRedeemablePoints <= 0 || loyalty.maximumRedeemablePoints !== loyalty.availablePoints} onClick={() => setPointsInput(String(loyalty.maximumRedeemablePoints))}>Redeem full balance</button>
-                    </>)}
-                  </>}
-                  {pointsInput !== '0' && <button type="button" className="button" onClick={() => setPointsInput('0')}>Remove loyalty redemption</button>}
-                  <FieldErrors messages={fieldErrors?.['loyaltyPointsToRedeem']} />
-                  {preview !== undefined && <>
-                    <dl className="receipt-totals">
-                      <div><dt>Existing discounts</dt><dd>−{formatMoney(currency, bundleDiscount + couponDiscount + manualDiscount)}</dd></div>
-                      <div><dt>Loyalty discount</dt><dd>−{formatMoney(currency, loyaltyDiscount)}</dd></div>
-                      <div><dt>Points to redeem</dt><dd>{preview.loyalty.pointsToRedeem.toFixed(2)}</dd></div>
-                      <div><dt>Points earned on payment</dt><dd>{preview.loyalty.pointsEarned.toFixed(2)}</dd></div>
-                    </dl>
-                    <p className="row-subtext">Earning excludes VAT, tips and all discounts. Points are rounded to 2 decimal places.</p>
-                  </>}
-                </>}
-              </section>
-
-              {!quoteBlocked && <div className="receipt-totals">
-                {taxRate > 0 && (
+                {!quoteBlocked && taxRate > 0 && (
                   <>
                     <div>
                       <dt>{pricesIncludeTax ? 'Total (VAT included)' : 'Total before VAT'}</dt>
@@ -816,7 +895,7 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
                     </div>
                   </>
                 )}
-                {tipTotal > 0 && (
+                {!quoteBlocked && tipTotal > 0 && (
                   <div>
                     <dt>
                       {tipMode === 'percentage' && tipPercentage !== null
@@ -826,73 +905,34 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
                     <dd>+{formatMoney(currency, tipTotal)}</dd>
                   </div>
                 )}
-              </div>}
+              </dl>
 
               <div className="checkout-total-row">
-                <span>{hasCustomer ? 'After-loyalty payable' : 'TOTAL'}</span>
+                <span>To pay</span>
                 <span className="checkout-total-value">{quoteBlocked ? 'Awaiting valid quote' : formatMoney(currency, payable)}</span>
               </div>
-            </div>
 
-            <div className="field">
-              <span>Payment method</span>
-              <div className="payment-methods" role="radiogroup" aria-label="Payment method">
-                {PAYMENT_METHODS.map(option => (
-                  <label key={option} className="payment-method">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={option}
-                      checked={method === option}
-                      onChange={() => setMethod(option)}
-                    />
-                    {PAYMENT_METHOD_LABELS[option]}
-                  </label>
-                ))}
+              {submitFailure !== undefined && (
+                <p className="banner" role="alert">{submitFailure}</p>
+              )}
+
+              <div className="checkout-summary-actions">
+                <button
+                  type="button"
+                  className="button button-primary"
+                  disabled={submitting || couponBusy || quoteBlocked || linesPending}
+                  onClick={completePayment}
+                >
+                  Complete Payment
+                </button>
+                <button type="button" className="button" onClick={onClose}>
+                  Pay later
+                </button>
+                <p className="row-subtext">
+                  Pay later keeps the bill as a draft in Billing; the tip stays saved, the coupon and discount are applied at payment.
+                </p>
               </div>
-              <FieldErrors messages={fieldErrors?.['paymentMethod']} />
-            </div>
-
-            <div className="checkout-pay-grid">
-              <label className="field">
-                <span>Amount collected</span>
-                <input
-                  type="number"
-                  name="amount"
-                  min="0"
-                  step="0.01"
-                  value={amount}
-                  onChange={event => setAmountOverride(event.target.value)}
-                />
-                <FieldErrors messages={fieldErrors?.['amount']} />
-              </label>
-
-              <label className="field">
-                <span>{REFERENCE_LABELS[method]}</span>
-                <input
-                  type="text"
-                  name="reference"
-                  value={reference}
-                  onChange={event => setReference(event.target.value)}
-                />
-                <FieldErrors messages={fieldErrors?.['reference']} />
-              </label>
-            </div>
-
-            {submitFailure !== undefined && (
-              <p className="banner" role="alert">{submitFailure}</p>
-            )}
-
-            <div className="checkout-actions">
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={submitting || couponBusy || quoteBlocked || linesPending}
-                onClick={completePayment}
-              >
-                Complete Payment
-              </button>
-            </div>
+            </aside>
           </section>
         )}
 
@@ -911,5 +951,32 @@ export function CheckoutPage({ appointmentId, invoiceId, onClose, onPaid }: Chec
         )}
       </div>
     </div>
+  )
+}
+
+/** Simple line icons for the payment tiles; decorative, the label carries the meaning. */
+function PaymentMethodIcon({ method }: { method: PaymentMethod }) {
+  return (
+    <svg className="checkout-method-icon" viewBox="0 0 24 24" aria-hidden="true">
+      {method === 'Cash' && (
+        <>
+          <rect x="2.5" y="6" width="19" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.6" />
+          <path d="M6 9.5v5M18 9.5v5" />
+        </>
+      )}
+      {method === 'Card' && (
+        <>
+          <rect x="2.5" y="5" width="19" height="14" rx="2" />
+          <path d="M2.5 9.5h19M6 15h4" />
+        </>
+      )}
+      {method === 'BankTransfer' && (
+        <>
+          <path d="M3 9.5L12 4l9 5.5" />
+          <path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18" />
+        </>
+      )}
+    </svg>
   )
 }
