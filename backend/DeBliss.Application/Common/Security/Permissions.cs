@@ -144,5 +144,8 @@ public static class Permissions
     {
         /// <summary>Campaigns, offers, preview and offer reporting. Owner only.</summary>
         public const string ManageCampaigns = "marketing.campaigns.manage";
+
+        /// <summary>Push notifications: drafts, audiences, test, schedule and send. Owner only.</summary>
+        public const string ManagePushNotifications = "marketing.push.manage";
     }
 }

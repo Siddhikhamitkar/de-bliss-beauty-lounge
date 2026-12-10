@@ -101,6 +101,16 @@ public static class DependencyInjection
         services.AddSingleton<INotificationProvider, TwilioWhatsAppProvider>();
         services.AddHostedService<ReminderDispatchWorker>();
 
+        // Push notifications through Expo. The access token (optional, Expo
+        // "enhanced push security") comes only from configuration or environment
+        // variables (Push__ExpoAccessToken), never from code or the app.
+        var pushOptions = PushOptionsReader.Read(configuration);
+        services.AddSingleton(pushOptions);
+        services.AddSingleton<DeBliss.Application.Notifications.Push.Ports.IExpoPushClient>(
+            new ExpoPushClient(configuration["Push:ExpoAccessToken"]));
+        services.AddScoped<DeBliss.Application.Notifications.Push.Ports.IPushRepository, PushRepository>();
+        services.AddHostedService<PushDispatchWorker>();
+
         // Customer one-time codes (activation, password reset, number change).
         var otpSender = CustomerOtpSenderOptions.FromConfiguration(configuration);
         services.AddSingleton(otpSender);

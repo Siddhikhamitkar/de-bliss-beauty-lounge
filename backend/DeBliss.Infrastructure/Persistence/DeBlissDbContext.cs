@@ -2,6 +2,7 @@ using DeBliss.Application.Common.Interfaces;
 using DeBliss.Domain.Billing;
 using DeBliss.Domain.Customers;
 using DeBliss.Domain.Expenses;
+using DeBliss.Domain.Notifications.Push;
 using DeBliss.Domain.Identity;
 using DeBliss.Domain.Inventory;
 using DeBliss.Domain.Notifications;
@@ -80,6 +81,10 @@ public class DeBlissDbContext(DbContextOptions<DeBlissDbContext> options)
     public DbSet<SalonSettings> SalonSettings => Set<SalonSettings>();
 
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+    public DbSet<CustomerPushPreferences> CustomerPushPreferences => Set<CustomerPushPreferences>();
+    public DbSet<PushNotification> PushNotifications => Set<PushNotification>();
+    public DbSet<PushDelivery> PushDeliveries => Set<PushDelivery>();
 
     public DbSet<DeBliss.Domain.Loyalty.LoyaltySettings> LoyaltySettings => Set<DeBliss.Domain.Loyalty.LoyaltySettings>();
 

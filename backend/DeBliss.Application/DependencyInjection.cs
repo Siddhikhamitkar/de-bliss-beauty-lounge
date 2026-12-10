@@ -50,6 +50,9 @@ public static class DependencyInjection
         services.AddOptions<CustomerOtpOptions>();
         services.AddScoped<ReminderPlanner>();
         services.AddScoped<IReminderDispatchService, ReminderDispatchService>();
+        services.AddScoped<DeBliss.Application.Notifications.Push.ICustomerPushService, DeBliss.Application.Notifications.Push.CustomerPushService>();
+        services.AddScoped<DeBliss.Application.Notifications.Push.IPushNotificationService, DeBliss.Application.Notifications.Push.PushNotificationService>();
+        services.AddScoped<DeBliss.Application.Notifications.Push.IPushDispatchService, DeBliss.Application.Notifications.Push.PushDispatchService>();
         services.AddScoped<IReminderSettingsService, ReminderSettingsService>();
         services.AddScoped<IReminderHistoryService, ReminderHistoryService>();
         services.AddScoped<ICustomerImportService, CustomerImportService>();

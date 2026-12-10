@@ -181,6 +181,17 @@ public sealed class ApiSurfaceTests : ApiTestBase
         ["POST api/campaigns/{id:guid}/offers"] = [Permissions.Marketing.ManageCampaigns],
         ["PUT api/campaigns/{id:guid}/offers/{offerId:guid}"] = [Permissions.Marketing.ManageCampaigns],
         ["DELETE api/campaigns/{id:guid}/offers/{offerId:guid}"] = [Permissions.Marketing.ManageCampaigns],
+        ["GET api/push-notifications"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications/audience-preview"] = [Permissions.Marketing.ManagePushNotifications],
+        ["GET api/push-notifications/{id:guid}"] = [Permissions.Marketing.ManagePushNotifications],
+        ["PUT api/push-notifications/{id:guid}"] = [Permissions.Marketing.ManagePushNotifications],
+        ["DELETE api/push-notifications/{id:guid}"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications/{id:guid}/send"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications/{id:guid}/schedule"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications/{id:guid}/unschedule"] = [Permissions.Marketing.ManagePushNotifications],
+        ["POST api/push-notifications/{id:guid}/test"] = [Permissions.Marketing.ManagePushNotifications],
+        ["GET api/push-notifications/{id:guid}/deliveries"] = [Permissions.Marketing.ManagePushNotifications],
         ["POST api/public/customers/register"] = [Anonymous],
         ["POST api/public/customer-auth/otp"] = [Anonymous],
         ["POST api/public/customer-auth/otp/verify"] = [Anonymous],
@@ -192,7 +203,12 @@ public sealed class ApiSurfaceTests : ApiTestBase
         ["POST api/customer/me/phone/verify"] = [CustomerSelf],
         ["POST api/customer/me/delete-account"] = [CustomerSelf],
         ["POST api/customer/appointments"] = [CustomerSelf],
-        ["GET api/customer/appointments"] = [CustomerSelf]
+        ["GET api/customer/appointments"] = [CustomerSelf],
+        ["POST api/customer/push/devices"] = [CustomerSelf],
+        ["POST api/customer/push/devices/unregister"] = [CustomerSelf],
+        ["GET api/customer/push/preferences"] = [CustomerSelf],
+        ["PUT api/customer/push/preferences"] = [CustomerSelf],
+        ["POST api/customer/push/opened"] = [CustomerSelf]
     };
 
     /// <summary>Endpoints that deliberately allow anonymous access (login/logout).</summary>

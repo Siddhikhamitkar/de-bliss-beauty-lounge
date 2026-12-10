@@ -5,6 +5,7 @@ using DeBliss.Domain.Expenses;
 using DeBliss.Domain.Identity;
 using DeBliss.Domain.Inventory;
 using DeBliss.Domain.Notifications;
+using DeBliss.Domain.Notifications.Push;
 using DeBliss.Domain.Scheduling;
 using DeBliss.Domain.Services;
 using DeBliss.Domain.Settings;
@@ -53,8 +54,9 @@ public class DeBlissDbContextModelTests
     {
         // The core entities above plus SalarySlip, LoyaltySettings,
         // CustomerLoyaltyTransaction, CustomerVerificationCode, Expense and the five
-        // marketing tables (campaigns, offers, offer staff, dates and reserved slots).
-        Assert.Equal(38, TestModel.Model.GetEntityTypes().Count());
+        // marketing tables (campaigns, offers, offer staff, dates and reserved slots)
+        // and the four push tables (devices, preferences, notifications, deliveries).
+        Assert.Equal(42, TestModel.Model.GetEntityTypes().Count());
     }
 
     [Theory]
@@ -107,6 +109,10 @@ public class DeBlissDbContextModelTests
     [InlineData(typeof(StockMovement), "StockMovements")]
     [InlineData(typeof(SalonSettings), "SalonSettings")]
     [InlineData(typeof(Expense), "Expenses")]
+    [InlineData(typeof(PushDevice), "PushDevices")]
+    [InlineData(typeof(CustomerPushPreferences), "CustomerPushPreferences")]
+    [InlineData(typeof(PushNotification), "PushNotifications")]
+    [InlineData(typeof(PushDelivery), "PushDeliveries")]
     public void Tables_are_named_explicitly(Type entityType, string tableName)
     {
         Assert.Equal(tableName, TestModel.Entity(entityType).GetTableName());
