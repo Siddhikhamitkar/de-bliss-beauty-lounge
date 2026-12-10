@@ -52,8 +52,9 @@ public class DeBlissDbContextModelTests
     public void The_model_maps_exactly_the_core_entities()
     {
         // The core entities above plus SalarySlip, LoyaltySettings,
-        // CustomerLoyaltyTransaction, CustomerVerificationCode and Expense.
-        Assert.Equal(33, TestModel.Model.GetEntityTypes().Count());
+        // CustomerLoyaltyTransaction, CustomerVerificationCode, Expense and the five
+        // marketing tables (campaigns, offers, offer staff, dates and reserved slots).
+        Assert.Equal(38, TestModel.Model.GetEntityTypes().Count());
     }
 
     [Theory]

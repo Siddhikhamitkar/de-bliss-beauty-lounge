@@ -49,6 +49,9 @@ internal static class AppointmentMapping
             appointment.UpdatedAt,
             appointment.ServiceBundleId,
             appointment.ServiceBundle?.Name,
-            appointment.BundlePriceSnapshot);
+            appointment.BundlePriceSnapshot,
+            appointment.CampaignOfferId,
+            appointment.OfferTitleSnapshot,
+            appointment.OfferPriceSnapshot);
     }
 }

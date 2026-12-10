@@ -523,6 +523,17 @@ public sealed class InvoiceService(
     {
         var errors = new ValidationErrorBuilder();
         var discountable = invoice.SubTotal - invoice.BundleDiscount;
+
+        // A campaign offer is already the visit's discount: coupons do not stack on it.
+        if (!string.IsNullOrWhiteSpace(request.CouponCode)
+            && invoice.AppointmentId is { } visitId
+            && (await appointments.GetByIdAsync(visitId, cancellationToken))?.CampaignOfferId is not null)
+        {
+            throw new ValidationFailedException(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["couponCode"] = ["This visit was booked at an offer price, so a coupon cannot be added."]
+            });
+        }
         var coupon = await CheckCouponAsync(request.CouponCode, discountable, errors, cancellationToken);
         var manual = ValidateManualDiscount(request, discountable, errors);
         if (!coupon.Flagged && !manual.Flagged && coupon.Discount + manual.Discount > discountable)

@@ -60,7 +60,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'loyalty', label: 'Loyalty', icon: 'loyalty', group: 'operations', path: '/loyalty', roles: ['OWNER'] },
   { key: 'expenses', label: 'Expenses', icon: 'expenses', group: 'operations', path: '/expenses', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'reports', label: 'Reports', icon: 'reports', group: 'soon', roles: ['OWNER'] },
-  { key: 'marketing', label: 'Marketing', icon: 'marketing', group: 'soon', roles: ['OWNER'] },
+  { key: 'marketing', label: 'Marketing', icon: 'marketing', group: 'operations', path: '/marketing', roles: ['OWNER'] },
 ]
 
 /** Sub-screens that belong to a rail item even though they live on their own path. */

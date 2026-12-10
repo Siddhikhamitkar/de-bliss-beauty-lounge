@@ -66,6 +66,22 @@ public class Appointment : AuditableEntity, ISoftDeletable
     /// <summary>The bundle's price at booking time, so checkout always charges what was quoted.</summary>
     public decimal? BundlePriceSnapshot { get; set; }
 
+    /// <summary>
+    /// The campaign offer this booking was made under, when it was. The offer's
+    /// service line is priced at <see cref="OfferPriceSnapshot"/>, and the title
+    /// and terms the customer agreed to are kept here, so later edits to the
+    /// offer never change a confirmed booking.
+    /// </summary>
+    public Guid? CampaignOfferId { get; set; }
+
+    public Marketing.CampaignOffer? CampaignOffer { get; set; }
+
+    public decimal? OfferPriceSnapshot { get; set; }
+
+    public string? OfferTitleSnapshot { get; set; }
+
+    public string? OfferTermsSnapshot { get; set; }
+
     public ICollection<AppointmentService> Services { get; set; } = new List<AppointmentService>();
 
     public ICollection<AppointmentStatusHistory> StatusHistory { get; set; } = new List<AppointmentStatusHistory>();

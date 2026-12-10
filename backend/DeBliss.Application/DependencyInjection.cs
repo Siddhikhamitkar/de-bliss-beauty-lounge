@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<DeBliss.Application.Loyalty.ILoyaltyService, DeBliss.Application.Loyalty.LoyaltyService>();
         services.AddScoped<ICouponService, CouponService>();
+        services.AddScoped<DeBliss.Application.Marketing.ICampaignService, DeBliss.Application.Marketing.CampaignService>();
+        services.AddScoped<DeBliss.Application.Marketing.IPublicCampaignService, DeBliss.Application.Marketing.PublicCampaignService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IReceptionistDashboardService, ReceptionistDashboardService>();

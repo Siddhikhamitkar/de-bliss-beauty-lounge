@@ -33,6 +33,7 @@ public sealed class AppointmentRepository(DeBlissDbContext context)
             .ThenInclude(line => line.Staff)
             .Include(appointment => appointment.Customer)
             .Include(appointment => appointment.ServiceBundle)
+            .Include(appointment => appointment.CampaignOffer)
             .FirstOrDefaultAsync(appointment => appointment.Id == id, ct);
     }
 

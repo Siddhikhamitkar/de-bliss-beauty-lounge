@@ -21,6 +21,7 @@ import { RemindersPage } from './reminders/RemindersPage.tsx'
 import { ServicesPage } from './services/ServicesPage.tsx'
 import { SettingsPage } from './settings/SettingsPage.tsx'
 import { LoyaltySettingsPage } from './settings/LoyaltySettingsPage.tsx'
+import { MarketingPage } from './marketing/MarketingPage.tsx'
 import { StaffPage } from './staff/StaffPage.tsx'
 
 const SalarySlipsPage = lazy(() => import('./salary/SalarySlipsPage.tsx').then(module => ({ default: module.SalarySlipsPage })))
@@ -164,6 +165,7 @@ function AppRoutes() {
         {path === '/settings' && <SettingsPage />}
         {path === '/loyalty' && <LoyaltySettingsPage />}
         {path === '/expenses' && <ExpensesPage isOwner={user.roles.includes('OWNER')} />}
+        {path === '/marketing' && <MarketingPage />}
       </main>
       </div>
 

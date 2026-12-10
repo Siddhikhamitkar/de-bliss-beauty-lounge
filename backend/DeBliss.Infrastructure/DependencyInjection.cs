@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<DeBliss.Application.Loyalty.Ports.ILoyaltyRepository, LoyaltyRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<DeBliss.Application.Marketing.Ports.ICampaignRepository, CampaignRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<ISalonSettingsRepository, SalonSettingsRepository>();
         services.AddScoped<IDashboardReadStore, DashboardReadStore>();

@@ -40,6 +40,9 @@ public class AuditMappingTests
         Assert.Equal(
             [
                 typeof(AppointmentStatusHistory),
+                typeof(DeBliss.Domain.Marketing.CampaignOfferDate),
+                typeof(DeBliss.Domain.Marketing.CampaignOfferReservedSlot),
+                typeof(DeBliss.Domain.Marketing.CampaignOfferStaff),
                 typeof(DeBliss.Domain.Loyalty.CustomerLoyaltyTransaction),
                 typeof(DeBliss.Domain.Customers.CustomerVerificationCode),
                 typeof(DeBliss.Domain.Staffing.SalarySlip),

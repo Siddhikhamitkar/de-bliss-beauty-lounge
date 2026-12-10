@@ -58,8 +58,9 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('button', { name: 'Inventory' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Loyalty' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Expenses' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Marketing' })).toBeEnabled()
 
-    for (const label of ['Packages', 'Reports', 'Marketing']) {
+    for (const label of ['Packages', 'Reports']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}`) })).toBeDisabled()
     }
   })

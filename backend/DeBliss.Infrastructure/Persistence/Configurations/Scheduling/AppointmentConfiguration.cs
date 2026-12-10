@@ -50,5 +50,17 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .WithMany(bundle => bundle.Appointments)
             .HasForeignKey(appointment => appointment.ServiceBundleId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(appointment => appointment.OfferPriceSnapshot).HasPrecision(18, 2);
+        builder.Property(appointment => appointment.OfferTitleSnapshot).HasMaxLength(200);
+        builder.Property(appointment => appointment.OfferTermsSnapshot).HasMaxLength(4000);
+
+        // Restrict: an offer booking stays resolvable after the offer is archived.
+        // The (offer, status) index backs the live slot counts.
+        builder.HasOne(appointment => appointment.CampaignOffer)
+            .WithMany()
+            .HasForeignKey(appointment => appointment.CampaignOfferId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(appointment => new { appointment.CampaignOfferId, appointment.Status });
     }
 }

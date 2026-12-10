@@ -64,9 +64,18 @@ public sealed class AppointmentService(
     public async Task<AppointmentDto> CreateAsync(
         SaveAppointmentRequest request,
         CancellationToken cancellationToken = default,
-        AppointmentSource source = AppointmentSource.Reception)
+        AppointmentSource source = AppointmentSource.Reception,
+        OfferBookingTerms? offer = null)
     {
         var (start, lines, notes, bundle) = await ValidateBookingAsync(request, excludeId: null, cancellationToken);
+
+        if (offer is not null && (bundle is not null || !lines.Any(line => line.Service.Id == offer.ServiceId)))
+        {
+            throw new ValidationFailedException(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["campaignOfferId"] = ["An offer booking must be for the offer's own service and cannot be a bundle."]
+            });
+        }
 
         // Only after the booking itself is known to be valid, so a refused
         // booking never leaves a new customer record behind.
@@ -83,10 +92,19 @@ public sealed class AppointmentService(
             Source = source,
             Notes = notes,
             ServiceBundleId = bundle?.Id,
-            BundlePriceSnapshot = bundle?.Price
+            BundlePriceSnapshot = bundle?.Price,
+            CampaignOfferId = offer?.CampaignOfferId,
+            OfferPriceSnapshot = offer?.Price,
+            OfferTitleSnapshot = offer?.Title,
+            OfferTermsSnapshot = offer?.Terms
         };
 
         AddLines(appointment, lines);
+
+        if (offer is not null)
+        {
+            ApplyOfferPrice(appointment, offer.ServiceId);
+        }
 
         appointment.StatusHistory.Add(new AppointmentStatusHistory
         {
@@ -133,6 +151,20 @@ public sealed class AppointmentService(
         // replace-set convention the service and staff assignment forms use.
         appointment.Services.Clear();
         AddLines(appointment, lines);
+
+        // An offer booking keeps its agreed price through a front-desk edit;
+        // if the offer's service is removed from the visit, the offer goes too.
+        if (appointment.CampaignOfferId is not null)
+        {
+            if (bundle is null && appointment.CampaignOffer is { } bookedOffer)
+            {
+                ApplyOfferPrice(appointment, bookedOffer.ServiceId);
+            }
+            else
+            {
+                ClearOffer(appointment);
+            }
+        }
 
         await reminderPlanner.ApplyChangeAsync(appointment, previousStartsAt, previousCustomerId, cancellationToken);
 
@@ -628,6 +660,31 @@ public sealed class AppointmentService(
                 SortOrder = sortOrder++
             });
         }
+    }
+
+    /// <summary>Prices the offer's service line at the agreed offer price, or drops the offer when that service is gone.</summary>
+    private static void ApplyOfferPrice(Appointment appointment, Guid offerServiceId)
+    {
+        var line = appointment.Services
+            .OrderBy(candidate => candidate.SortOrder)
+            .FirstOrDefault(candidate => candidate.ServiceId == offerServiceId);
+
+        if (line is null || appointment.OfferPriceSnapshot is not { } price)
+        {
+            ClearOffer(appointment);
+            return;
+        }
+
+        line.UnitPrice = price;
+    }
+
+    private static void ClearOffer(Appointment appointment)
+    {
+        appointment.CampaignOfferId = null;
+        appointment.CampaignOffer = null;
+        appointment.OfferPriceSnapshot = null;
+        appointment.OfferTitleSnapshot = null;
+        appointment.OfferTermsSnapshot = null;
     }
 
     private static AppointmentDto Map(Appointment appointment) => AppointmentMapping.Map(appointment);

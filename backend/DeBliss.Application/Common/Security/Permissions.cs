@@ -139,4 +139,10 @@ public static class Permissions
         /// <summary>Changing the salon's tax configuration. Owner only.</summary>
         public const string ManageTaxSettings = "settings.tax.manage";
     }
+
+    public static class Marketing
+    {
+        /// <summary>Campaigns, offers, preview and offer reporting. Owner only.</summary>
+        public const string ManageCampaigns = "marketing.campaigns.manage";
+    }
 }

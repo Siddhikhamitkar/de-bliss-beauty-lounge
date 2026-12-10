@@ -9,7 +9,8 @@ namespace DeBliss.Application.Scheduling.Dtos;
 public sealed record CustomerBookingRequest(
     Guid ServiceId,
     Guid? StaffId,
-    DateTimeOffset? StartsAt);
+    DateTimeOffset? StartsAt,
+    Guid? CampaignOfferId = null);
 
 /// <summary>
 /// The confirmation a customer sees immediately after booking. The VAT quartet
@@ -31,7 +32,8 @@ public sealed record CustomerBookingConfirmationDto(
     bool PricesIncludeTax,
     decimal TaxAmount,
     decimal TotalPayable,
-    string Source);
+    string Source,
+    string? OfferTitle = null);
 
 /// <summary>One service line on the customer's own appointment history.</summary>
 public sealed record CustomerAppointmentServiceDto(
@@ -58,4 +60,5 @@ public sealed record CustomerAppointmentDto(
     bool PricesIncludeTax,
     decimal TaxAmount,
     decimal TotalPayable,
-    int TotalDurationMinutes);
+    int TotalDurationMinutes,
+    string? OfferTitle = null);

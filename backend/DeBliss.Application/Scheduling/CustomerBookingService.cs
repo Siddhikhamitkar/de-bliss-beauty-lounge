@@ -53,7 +53,8 @@ public sealed class CustomerBookingService(
     ICustomerRepository customers,
     IBookingClaimRepository claims,
     IUnitOfWork unitOfWork,
-    ISalonSettingsRepository salonSettings) : ICustomerBookingService
+    ISalonSettingsRepository salonSettings,
+    Marketing.IPublicCampaignService offers) : ICustomerBookingService
 {
     public const int IdempotencyKeyMaxLength = 100;
 
@@ -96,7 +97,11 @@ public sealed class CustomerBookingService(
         var service = await services.GetByIdAsync(request.ServiceId, cancellationToken)
             ?? throw new NotFoundException($"Service '{request.ServiceId}' was not found.");
 
-        if (!service.IsActive || service.ServiceCategory is { IsActive: false } || !service.IsOnlineBookable)
+        // A published offer is itself the owner's decision to sell the service
+        // online, so an offer booking does not also need the catalogue flag.
+        var isOffer = request.CampaignOfferId is not null;
+
+        if (!service.IsActive || service.ServiceCategory is { IsActive: false } || (!isOffer && !service.IsOnlineBookable))
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
@@ -105,6 +110,12 @@ public sealed class CustomerBookingService(
         }
 
         var start = request.StartsAt!.Value;
+
+        if (request.CampaignOfferId is { } offerId)
+        {
+            return await BookOfferAsync(customerId, offerId, service.Id, request.StaffId, start, key!, settings, cancellationToken);
+        }
+
         var staffId = await ResolveStaffAsync(service.Id, request.StaffId, start, service.DurationMinutes, cancellationToken);
         var requestHash = HashRequest(customerId, service.Id, staffId, start);
 
@@ -141,6 +152,66 @@ public sealed class CustomerBookingService(
             AppointmentSource.Online);
 
         await claims.LinkAppointmentAsync(customerId, key!, booked.Id, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return MapConfirmation(booked, settings);
+    }
+
+    /// <summary>
+    /// An offer booking: the same claim → validate → create → link sequence
+    /// inside one serializable transaction, with the offer gate (status,
+    /// quotas, day/time window, eligible staff) evaluated inside it so the
+    /// slot counts it reads cannot be overtaken by a simultaneous booking.
+    /// The appointment is the ordinary one, carrying the offer reference and
+    /// the agreed price and terms.
+    /// </summary>
+    private async Task<CustomerBookingConfirmationDto> BookOfferAsync(
+        Guid customerId,
+        Guid offerId,
+        Guid serviceId,
+        Guid? requestedStaffId,
+        DateTimeOffset start,
+        string key,
+        SalonSettings settings,
+        CancellationToken cancellationToken)
+    {
+        var requestHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{customerId}|{serviceId}|{requestedStaffId}|{start.UtcTicks}|offer:{offerId}")));
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        if (await claims.FindAsync(customerId, key, cancellationToken) is { } existing)
+        {
+            return await ReplayAsync(existing, requestHash, settings, cancellationToken);
+        }
+
+        if (await claims.TryAddAsync(new BookingClaim
+            {
+                Id = Guid.NewGuid(),
+                CustomerId = customerId,
+                IdempotencyKey = key,
+                RequestHash = requestHash,
+            }, cancellationToken) is { } winner)
+        {
+            return await ReplayAsync(winner, requestHash, settings, cancellationToken);
+        }
+
+        var (terms, staffId) = await offers.AuthorizeBookingAsync(offerId, serviceId, requestedStaffId, start, cancellationToken);
+
+        var booked = await appointments.CreateAsync(
+            new SaveAppointmentRequest(
+                customerId,
+                WalkInCustomerName: null,
+                WalkInCustomerPhone: null,
+                start,
+                [new AppointmentServiceLineInput(serviceId, staffId)],
+                Notes: null),
+            cancellationToken,
+            AppointmentSource.Online,
+            terms);
+
+        await claims.LinkAppointmentAsync(customerId, key, booked.Id, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -228,7 +299,8 @@ public sealed class CustomerBookingService(
             settings.PricesIncludeTax,
             tax,
             settings.PricesIncludeTax ? line.UnitPrice : line.UnitPrice + tax,
-            appointment.Source);
+            appointment.Source,
+            appointment.OfferTitle);
     }
 
     private static CustomerAppointmentDto MapHistory(
@@ -254,7 +326,8 @@ public sealed class CustomerBookingService(
             settings.PricesIncludeTax,
             tax,
             settings.PricesIncludeTax ? net : net + tax,
-            lines.Sum(line => line.DurationMinutes));
+            lines.Sum(line => line.DurationMinutes),
+            appointment.OfferTitleSnapshot);
     }
 
     /// <summary>

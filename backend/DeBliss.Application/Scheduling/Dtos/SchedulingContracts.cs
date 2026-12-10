@@ -87,7 +87,22 @@ public sealed record AppointmentDto(
     DateTimeOffset? UpdatedAt,
     Guid? ServiceBundleId = null,
     string? BundleName = null,
-    decimal? BundlePrice = null);
+    decimal? BundlePrice = null,
+    Guid? CampaignOfferId = null,
+    string? OfferTitle = null,
+    decimal? OfferPrice = null);
+
+/// <summary>
+/// The terms a campaign offer booking is made on, already validated by the
+/// offer rules: the appointment snapshots them so later offer edits never
+/// change what the customer agreed to.
+/// </summary>
+public sealed record OfferBookingTerms(
+    Guid CampaignOfferId,
+    Guid ServiceId,
+    decimal Price,
+    string Title,
+    string? Terms);
 
 /// <summary>The range the calendar asks for. Normalised before it reaches the database.</summary>
 public sealed record CalendarQuery(DateTimeOffset? From, DateTimeOffset? To)

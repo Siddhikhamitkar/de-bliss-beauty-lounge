@@ -983,6 +983,218 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DeBliss.Domain.Marketing.Campaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BannerImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PublishState")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("ShowFlashSection")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShowMonthlySection")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublishState", "StartsAt", "EndsAt");
+
+                    b.ToTable("Campaigns", (string)null);
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AvailabilityMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("BookingClosesAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EligibleDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MaxBookingsPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinimumNoticeMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("OriginalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PromoPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Terms")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("TotalSlots")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ValidFrom")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ValidUntil")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<TimeOnly?>("WindowEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("WindowStart")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("CampaignId", "Section", "DisplayOrder");
+
+                    b.ToTable("CampaignOffers", (string)null);
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferDate", b =>
+                {
+                    b.Property<Guid>("CampaignOfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.HasKey("CampaignOfferId", "Date");
+
+                    b.ToTable("CampaignOfferDates", (string)null);
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferReservedSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CampaignOfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("StaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffId");
+
+                    b.HasIndex("CampaignOfferId", "StartsAt");
+
+                    b.ToTable("CampaignOfferReservedSlots", (string)null);
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferStaff", b =>
+                {
+                    b.Property<Guid>("CampaignOfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CampaignOfferId", "StaffId");
+
+                    b.HasIndex("StaffId");
+
+                    b.ToTable("CampaignOfferStaff", (string)null);
+                });
+
             modelBuilder.Entity("DeBliss.Domain.Notifications.AppointmentReminder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1146,6 +1358,9 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("CampaignOfferId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1168,6 +1383,18 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal?>("OfferPriceSnapshot")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OfferTermsSnapshot")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("OfferTitleSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid?>("RecurringSeriesId")
                         .HasColumnType("uniqueidentifier");
@@ -1208,6 +1435,8 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                     b.HasIndex("ServiceBundleId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("CampaignOfferId", "Status");
 
                     b.HasIndex("CustomerId", "StartsAt");
 
@@ -2159,6 +2388,73 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOffer", b =>
+                {
+                    b.HasOne("DeBliss.Domain.Marketing.Campaign", "Campaign")
+                        .WithMany("Offers")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DeBliss.Domain.Services.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferDate", b =>
+                {
+                    b.HasOne("DeBliss.Domain.Marketing.CampaignOffer", "CampaignOffer")
+                        .WithMany("Dates")
+                        .HasForeignKey("CampaignOfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CampaignOffer");
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferReservedSlot", b =>
+                {
+                    b.HasOne("DeBliss.Domain.Marketing.CampaignOffer", "CampaignOffer")
+                        .WithMany("ReservedSlots")
+                        .HasForeignKey("CampaignOfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DeBliss.Domain.Staffing.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CampaignOffer");
+
+                    b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOfferStaff", b =>
+                {
+                    b.HasOne("DeBliss.Domain.Marketing.CampaignOffer", "CampaignOffer")
+                        .WithMany("Staff")
+                        .HasForeignKey("CampaignOfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DeBliss.Domain.Staffing.Staff", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CampaignOffer");
+
+                    b.Navigation("Staff");
+                });
+
             modelBuilder.Entity("DeBliss.Domain.Notifications.AppointmentReminder", b =>
                 {
                     b.HasOne("DeBliss.Domain.Scheduling.Appointment", "Appointment")
@@ -2180,6 +2476,11 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DeBliss.Domain.Scheduling.Appointment", b =>
                 {
+                    b.HasOne("DeBliss.Domain.Marketing.CampaignOffer", "CampaignOffer")
+                        .WithMany()
+                        .HasForeignKey("CampaignOfferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DeBliss.Domain.Identity.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
@@ -2199,6 +2500,8 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                         .WithMany("Appointments")
                         .HasForeignKey("ServiceBundleId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CampaignOffer");
 
                     b.Navigation("CreatedByUser");
 
@@ -2424,6 +2727,20 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
                     b.Navigation("StaffProfile");
 
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.Campaign", b =>
+                {
+                    b.Navigation("Offers");
+                });
+
+            modelBuilder.Entity("DeBliss.Domain.Marketing.CampaignOffer", b =>
+                {
+                    b.Navigation("Dates");
+
+                    b.Navigation("ReservedSlots");
+
+                    b.Navigation("Staff");
                 });
 
             modelBuilder.Entity("DeBliss.Domain.Scheduling.Appointment", b =>

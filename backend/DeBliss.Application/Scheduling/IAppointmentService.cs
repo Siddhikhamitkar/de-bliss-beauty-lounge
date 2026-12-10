@@ -15,7 +15,8 @@ public interface IAppointmentService
     Task<AppointmentDto> CreateAsync(
         SaveAppointmentRequest request,
         CancellationToken cancellationToken = default,
-        AppointmentSource source = AppointmentSource.Reception);
+        AppointmentSource source = AppointmentSource.Reception,
+        OfferBookingTerms? offer = null);
 
     Task<AppointmentDto> UpdateAsync(Guid id, SaveAppointmentRequest request, CancellationToken cancellationToken = default);
 
