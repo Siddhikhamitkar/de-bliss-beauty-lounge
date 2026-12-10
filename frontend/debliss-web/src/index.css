@@ -5773,3 +5773,70 @@ input[type='radio'] {
 @media (max-width: 720px) {
   .mk-offer-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Marketing → Push notifications ------------------------------------ */
+.push-panel { display: grid; gap: 1rem; }
+.push-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.push-sub { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+.push-status-Draft { background: color-mix(in srgb, var(--muted) 8%, transparent); }
+.push-status-Scheduled, .push-status-Sending { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 38%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.push-status-Sent { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 38%, transparent); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.push-status-PartiallyFailed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.push-status-Failed { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+
+.drawer.push-drawer { width: min(calc(58rem + 3.75rem + 0.6rem + 2px), 100%); }
+.push-body { display: grid; gap: 1rem; padding: 1rem 1.25rem 1.5rem; }
+.push-notice { margin: 0; padding: 0.6rem 0.8rem; border-radius: 0.6rem; color: var(--ok); background: color-mix(in srgb, var(--ok) 9%, transparent); }
+.push-warn { margin: 0; padding: 0.6rem 0.8rem; border-radius: 0.6rem; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.push-layout { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.25rem; align-items: start; }
+.push-form { margin: 0; }
+.push-count { color: var(--muted); font-weight: 400; margin-left: 0.35rem; }
+.push-categories { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.6rem 0.8rem; }
+.push-categories legend { padding: 0 0.3rem; font-size: 0.82rem; color: var(--muted); }
+.push-side { position: sticky; top: 0; display: grid; gap: 0.75rem; }
+.push-audience { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted); }
+.push-audience strong { color: var(--text, inherit); font-size: 1.05rem; }
+
+/* A lock-screen style phone card: the owner sees what the customer sees. */
+.push-phone {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 0.8rem 2rem;
+  border-radius: 1.6rem;
+  background: linear-gradient(160deg, #3b1c26, #7c2f43 55%, #b5707f);
+  box-shadow: inset 0 0 0 6px rgb(0 0 0 / 18%);
+}
+.push-phone-time { text-align: center; color: #fff; font-size: 2.2rem; font-weight: 300; letter-spacing: 0.02em; }
+.push-bubble { padding: 0.65rem 0.75rem; border-radius: 1rem; background: rgb(255 255 255 / 86%); color: #1c1917; backdrop-filter: blur(8px); }
+.push-bubble-head { display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: #57534e; }
+.push-app-icon { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 0.3rem; background: #7c2f43; color: #fff; font-size: 0.5rem; font-weight: 700; }
+.push-app-name { flex: 1; letter-spacing: 0.04em; }
+.push-bubble-body { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
+.push-bubble-text { flex: 1; min-width: 0; }
+.push-bubble-text strong { display: block; font-size: 0.85rem; overflow-wrap: anywhere; }
+.push-bubble-text p { margin: 0.1rem 0 0; font-size: 0.8rem; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.push-bubble-image { width: 2.6rem; height: 2.6rem; border-radius: 0.4rem; object-fit: cover; flex: none; }
+
+.push-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.push-action { display: grid; align-content: start; gap: 0.35rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: 0.8rem; }
+.push-action h4 { margin: 0; font-size: 0.92rem; }
+.push-action .mk-hint { margin: 0; }
+.push-action-send { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.push-inline { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.push-inline input { flex: 1 1 9rem; min-width: 0; }
+
+.push-facts { display: grid; gap: 0.5rem; margin: 0; }
+.push-facts div { display: grid; grid-template-columns: 7rem 1fr; gap: 0.5rem; }
+.push-facts dt { color: var(--muted); }
+.push-facts dd { margin: 0; }
+.push-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
+.push-stats div { display: grid; gap: 0.2rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.8rem; }
+.push-stats span { color: var(--muted); font-size: 0.75rem; }
+.push-stats strong { font-size: 1.3rem; }
+.push-stat-bad strong { color: var(--danger); }
+.push-error { color: var(--danger); }
+
+@media (max-width: 900px) {
+  .push-layout, .push-actions { grid-template-columns: 1fr; }
+  .push-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

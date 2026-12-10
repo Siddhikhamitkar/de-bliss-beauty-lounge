@@ -18,6 +18,8 @@ import { OfferForm } from './OfferForm.tsx'
 interface CampaignWorkspaceProps {
   campaignId: string
   onBack: () => void
+  /** Starts a push notification draft announcing this campaign. Nothing is sent from here. */
+  onAnnounce?: (campaign: Campaign) => void
 }
 
 const ACTION_LABELS: Record<CampaignAction, string> = {
@@ -29,7 +31,7 @@ const ACTION_LABELS: Record<CampaignAction, string> = {
 }
 
 /** One campaign: its details, its status controls, its flash and monthly offers, preview and figures. */
-export function CampaignWorkspace({ campaignId, onBack }: CampaignWorkspaceProps) {
+export function CampaignWorkspace({ campaignId, onBack, onAnnounce }: CampaignWorkspaceProps) {
   const loaded = useAsync(() => getCampaign(campaignId), [campaignId])
   const services = useAsync(() => searchIndividualServices({ status: 'Active', pageSize: 200 }), [])
   const [override, setOverride] = useState<Campaign>()
@@ -114,6 +116,9 @@ export function CampaignWorkspace({ campaignId, onBack }: CampaignWorkspaceProps
         </div>
         <div className="panel-actions">
           <button type="button" className="button" onClick={() => setPreviewOpen(true)}>Preview</button>
+          {onAnnounce !== undefined && campaign.publishState === 'Published' && (
+            <button type="button" className="button" onClick={() => onAnnounce(campaign)}>Announce with push</button>
+          )}
           {!isArchived && (
             <button type="button" className="button" onClick={() => setEditingDetails(value => !value)}>
               {editingDetails ? 'Close details' : 'Edit details'}

@@ -8,6 +8,10 @@ import { useAsync } from '../useAsync.ts'
 import { CampaignForm } from './CampaignForm.tsx'
 import { CampaignReport } from './CampaignReport.tsx'
 import { CampaignWorkspace } from './CampaignWorkspace.tsx'
+import { PushNotificationsPanel } from './PushNotificationsPanel.tsx'
+import type { PushForm } from './pushForm.ts'
+import type { Campaign } from '../api/marketing.ts'
+import type { PushTopic } from '../api/push.ts'
 
 /**
  * Marketing & campaign management. One campaign is live at a time; each
@@ -16,11 +20,22 @@ import { CampaignWorkspace } from './CampaignWorkspace.tsx'
  */
 export function MarketingPage() {
   const [view, setView] = useState<{ kind: 'list' } | { kind: 'new' } | { kind: 'campaign'; id: string }>({ kind: 'list' })
-  const [tab, setTab] = useState<'campaigns' | 'report'>('campaigns')
+  const [tab, setTab] = useState<'campaigns' | 'report' | 'push'>('campaigns')
+  const [announce, setAnnounce] = useState<{ key: number; prefill: Partial<PushForm> }>()
   const campaigns = useAsync(() => (view.kind === 'list' ? listCampaigns() : Promise.resolve(undefined)), [view.kind])
 
   if (view.kind === 'campaign') {
-    return <CampaignWorkspace campaignId={view.id} onBack={() => setView({ kind: 'list' })} />
+    return (
+      <CampaignWorkspace
+        campaignId={view.id}
+        onBack={() => setView({ kind: 'list' })}
+        onAnnounce={campaign => {
+          setAnnounce({ key: Date.now(), prefill: announcementFor(campaign) })
+          setTab('push')
+          setView({ kind: 'list' })
+        }}
+      />
+    )
   }
 
   if (view.kind === 'new') {
@@ -47,9 +62,12 @@ export function MarketingPage() {
       <div className="mk-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'campaigns'} className={tab === 'campaigns' ? 'mk-tab mk-tab-on' : 'mk-tab'} onClick={() => setTab('campaigns')}>Campaigns</button>
         <button type="button" role="tab" aria-selected={tab === 'report'} className={tab === 'report' ? 'mk-tab mk-tab-on' : 'mk-tab'} onClick={() => setTab('report')}>Offer report</button>
+        <button type="button" role="tab" aria-selected={tab === 'push'} className={tab === 'push' ? 'mk-tab mk-tab-on' : 'mk-tab'} onClick={() => setTab('push')}>Push notifications</button>
       </div>
 
       {tab === 'report' && <CampaignReport />}
+
+      {tab === 'push' && <PushNotificationsPanel key={announce?.key ?? 0} initialPrefill={announce?.prefill} />}
 
       {tab === 'campaigns' && (
         <>
@@ -92,4 +110,23 @@ export function MarketingPage() {
       )}
     </section>
   )
+}
+
+const TOPIC_FOR_TYPE: Record<Campaign['type'], PushTopic> = {
+  Flash: 'FlashSale',
+  Monthly: 'MonthlyCampaign',
+  Seasonal: 'SeasonalCampaign',
+}
+
+/** A campaign announcement draft: opens the campaign, goes to everyone who opted in. Nothing is sent until the owner sends it. */
+function announcementFor(campaign: Campaign): Partial<PushForm> {
+  const description = (campaign.description ?? '').trim()
+  return {
+    title: campaign.name.slice(0, 80),
+    message: description === '' ? 'New offers are live in the app. Tap to see them.' : description.slice(0, 240),
+    imageUrl: campaign.bannerImageUrl ?? '',
+    topic: TOPIC_FOR_TYPE[campaign.type],
+    linkTarget: 'Campaign',
+    campaignId: campaign.id,
+  }
 }
