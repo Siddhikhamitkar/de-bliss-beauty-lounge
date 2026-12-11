@@ -57,6 +57,7 @@ public sealed class ReminderDispatchService(
             now,
             now - ClaimLease,
             MaxBatchSize,
+            NotificationChannel.WhatsApp,
             cancellationToken);
 
         var sent = 0;

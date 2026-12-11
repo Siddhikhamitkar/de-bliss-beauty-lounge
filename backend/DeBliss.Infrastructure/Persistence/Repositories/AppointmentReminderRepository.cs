@@ -84,11 +84,12 @@ public sealed class AppointmentReminderRepository(DeBlissDbContext context) : IA
         DateTimeOffset now,
         DateTimeOffset leaseCutoff,
         int take,
+        NotificationChannel channel,
         CancellationToken ct = default)
     {
         var candidates = await context.AppointmentReminders
             .AsNoTracking()
-            .Where(reminder => reminder.Status == ReminderStatus.Pending)
+            .Where(reminder => reminder.Status == ReminderStatus.Pending && reminder.Channel == channel)
             .ToListAsync(ct);
 
         return candidates

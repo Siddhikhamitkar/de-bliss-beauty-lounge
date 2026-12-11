@@ -15,16 +15,28 @@ public class ReminderPlanner
     private readonly IReminderRuleRepository _rules;
     private readonly IAppointmentReminderRepository _reminders;
     private readonly TimeProvider _timeProvider;
+    private readonly IReminderChannelDirectory? _channels;
 
+    /// <param name="channels">
+    /// Which channels a customer can be reached on. Without it every notice is
+    /// planned for WhatsApp only, as before push existed.
+    /// </param>
     public ReminderPlanner(
         IReminderRuleRepository rules,
         IAppointmentReminderRepository reminders,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IReminderChannelDirectory? channels = null)
     {
         _rules = rules;
         _reminders = reminders;
         _timeProvider = timeProvider;
+        _channels = channels;
     }
+
+    private static readonly IReadOnlyList<NotificationChannel> WhatsAppOnly = [NotificationChannel.WhatsApp];
+
+    private async Task<IReadOnlyList<NotificationChannel>> ChannelsAsync(Guid customerId, CancellationToken cancellationToken) =>
+        _channels is null ? WhatsAppOnly : await _channels.ChannelsForAsync(customerId, cancellationToken);
 
     /// <summary>
     /// Plans the messages for a newly created appointment: a confirmation and
@@ -40,6 +52,7 @@ public class ReminderPlanner
         }
 
         var existing = (await _reminders.GetPendingAsync(appointment.Id, cancellationToken)).ToList();
+        var channels = await ChannelsAsync(appointment.CustomerId.Value, cancellationToken);
         var enabledRules = (await _rules.ListAsync(cancellationToken))
             .Where(rule => rule.IsEnabled)
             .ToList();
@@ -48,11 +61,11 @@ public class ReminderPlanner
         {
             if (rule.ReminderType == ReminderType.Confirmation)
             {
-                AddEventRow(appointment, ReminderType.Confirmation, existing);
+                AddEventRow(appointment, ReminderType.Confirmation, existing, channels);
             }
             else if (rule.ReminderType == ReminderType.Reminder)
             {
-                AddTimedRow(appointment, rule.OffsetMinutes, existing);
+                AddTimedRow(appointment, rule.OffsetMinutes, existing, channels);
             }
         }
     }
@@ -87,6 +100,7 @@ public class ReminderPlanner
             return;
         }
 
+        var channels = await ChannelsAsync(appointment.CustomerId.Value, cancellationToken);
         var enabledRules = (await _rules.ListAsync(cancellationToken))
             .Where(rule => rule.IsEnabled)
             .ToList();
@@ -103,12 +117,12 @@ public class ReminderPlanner
 
             if (enabledRules.Any(rule => rule.ReminderType == ReminderType.Confirmation))
             {
-                AddEventRow(appointment, ReminderType.Confirmation, pending);
+                AddEventRow(appointment, ReminderType.Confirmation, pending, channels);
             }
 
             foreach (var rule in enabledRules.Where(rule => rule.ReminderType == ReminderType.Reminder))
             {
-                AddTimedRow(appointment, rule.OffsetMinutes, pending);
+                AddTimedRow(appointment, rule.OffsetMinutes, pending, channels);
             }
 
             return;
@@ -134,14 +148,14 @@ public class ReminderPlanner
 
         foreach (var rule in enabledRules.Where(rule => rule.ReminderType == ReminderType.Reminder))
         {
-            AddTimedRow(appointment, rule.OffsetMinutes, pending);
+            AddTimedRow(appointment, rule.OffsetMinutes, pending, channels);
         }
 
         if (enabledRules.Any(rule => rule.ReminderType == ReminderType.Rescheduled))
         {
             // Collapses onto a still-pending notice from an earlier move: the
             // customer only needs the final time.
-            AddEventRow(appointment, ReminderType.Rescheduled, pending);
+            AddEventRow(appointment, ReminderType.Rescheduled, pending, channels);
         }
     }
 
@@ -178,7 +192,7 @@ public class ReminderPlanner
 
                 if (cancellationRuleEnabled)
                 {
-                    AddEventRow(appointment, ReminderType.Cancellation, pending);
+                    AddEventRow(appointment, ReminderType.Cancellation, pending, await ChannelsAsync(appointment.CustomerId.Value, cancellationToken));
                 }
 
                 return;
@@ -202,7 +216,11 @@ public class ReminderPlanner
     /// already passed (a booking made inside the reminder window) or an
     /// identical row is already planned.
     /// </summary>
-    private void AddTimedRow(Appointment appointment, int offsetMinutes, List<AppointmentReminder> planned)
+    private void AddTimedRow(
+        Appointment appointment,
+        int offsetMinutes,
+        List<AppointmentReminder> planned,
+        IReadOnlyList<NotificationChannel> channels)
     {
         var scheduledAt = appointment.StartsAt.AddMinutes(-offsetMinutes);
 
@@ -211,36 +229,87 @@ public class ReminderPlanner
             return;
         }
 
-        var duplicate = planned.Any(row =>
-            row.ReminderType == ReminderType.Reminder && row.ScheduledAt == scheduledAt);
-
-        if (duplicate)
+        foreach (var channel in channels)
         {
-            return;
-        }
+            var duplicate = planned.Any(row =>
+                row.Channel == channel && row.ReminderType == ReminderType.Reminder && row.ScheduledAt == scheduledAt);
 
-        var row = CreateRow(appointment, ReminderType.Reminder, scheduledAt);
-        _reminders.Add(row);
-        planned.Add(row);
+            if (duplicate)
+            {
+                continue;
+            }
+
+            var row = CreateRow(appointment, ReminderType.Reminder, scheduledAt, channel);
+            _reminders.Add(row);
+            planned.Add(row);
+        }
     }
 
     /// <summary>
     /// Queues an event-based notice due immediately. Only one pending row of
-    /// the same type is kept: re-confirming or re-rescheduling an appointment
-    /// must not stack notices.
+    /// the same type is kept per channel: re-confirming or re-rescheduling an
+    /// appointment must not stack notices.
     /// </summary>
-    private void AddEventRow(Appointment appointment, ReminderType reminderType, List<AppointmentReminder> planned)
+    private void AddEventRow(
+        Appointment appointment,
+        ReminderType reminderType,
+        List<AppointmentReminder> planned,
+        IReadOnlyList<NotificationChannel> channels)
     {
-        var duplicate = planned.Any(row => row.ReminderType == reminderType && row.Status == ReminderStatus.Pending);
+        foreach (var channel in channels)
+        {
+            var duplicate = planned.Any(row =>
+                row.Channel == channel && row.ReminderType == reminderType && row.Status == ReminderStatus.Pending);
 
-        if (duplicate)
+            if (duplicate)
+            {
+                continue;
+            }
+
+            var row = CreateRow(appointment, reminderType, _timeProvider.GetUtcNow(), channel);
+            _reminders.Add(row);
+            planned.Add(row);
+        }
+    }
+
+    /// <summary>
+    /// A customer just registered a phone: their upcoming timed reminders that
+    /// were planned before (WhatsApp rows still pending) get a push twin, so
+    /// the reminder reaches the app too. Past notices are never back-filled —
+    /// a confirmation for an old booking would only confuse.
+    /// </summary>
+    public async Task PlanPushForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        if (_channels is null)
         {
             return;
         }
 
-        var row = CreateRow(appointment, reminderType, _timeProvider.GetUtcNow());
-        _reminders.Add(row);
-        planned.Add(row);
+        var now = _timeProvider.GetUtcNow();
+        var pending = (await _channels.PendingRemindersForCustomerAsync(customerId, now, cancellationToken)).ToList();
+
+        var missing = pending
+            .Where(row => row.Channel == NotificationChannel.WhatsApp && row.ReminderType == ReminderType.Reminder)
+            .Where(row => !pending.Any(other =>
+                other.Channel == NotificationChannel.Push
+                && other.AppointmentId == row.AppointmentId
+                && other.ReminderType == ReminderType.Reminder
+                && other.ScheduledAt == row.ScheduledAt))
+            .ToList();
+
+        foreach (var row in missing)
+        {
+            _reminders.Add(new AppointmentReminder
+            {
+                AppointmentId = row.AppointmentId,
+                CustomerId = customerId,
+                ReminderType = ReminderType.Reminder,
+                Status = ReminderStatus.Pending,
+                Channel = NotificationChannel.Push,
+                ScheduledAt = row.ScheduledAt,
+                AttemptCount = 0
+            });
+        }
     }
 
     private static bool IsTerminal(AppointmentStatus status) =>
@@ -249,13 +318,14 @@ public class ReminderPlanner
     private static AppointmentReminder CreateRow(
         Appointment appointment,
         ReminderType reminderType,
-        DateTimeOffset scheduledAt) => new()
+        DateTimeOffset scheduledAt,
+        NotificationChannel channel) => new()
     {
         AppointmentId = appointment.Id,
         CustomerId = appointment.CustomerId!.Value,
         ReminderType = reminderType,
         Status = ReminderStatus.Pending,
-        Channel = NotificationChannel.WhatsApp,
+        Channel = channel,
         ScheduledAt = scheduledAt,
         AttemptCount = 0
     };

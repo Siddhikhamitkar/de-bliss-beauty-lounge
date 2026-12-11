@@ -24,10 +24,10 @@ public class AppointmentReminderConfiguration : IEntityTypeConfiguration<Appoint
         builder.HasIndex(reminder => reminder.CustomerId);
 
         // Idempotency: at most one pending row may exist for the same
-        // appointment, reminder type and trigger time. Re-planning cancels the
+        // appointment, reminder type, channel and trigger time. Re-planning cancels the
         // previous pending rows first, and this index stops a concurrent
         // duplicate from surviving.
-        builder.HasIndex(reminder => new { reminder.AppointmentId, reminder.ReminderType, reminder.ScheduledAt })
+        builder.HasIndex(reminder => new { reminder.AppointmentId, reminder.ReminderType, reminder.Channel, reminder.ScheduledAt })
             .IsUnique()
             .HasFilter("[Status] = 'Pending'");
 

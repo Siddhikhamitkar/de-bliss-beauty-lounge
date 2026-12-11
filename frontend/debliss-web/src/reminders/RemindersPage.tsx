@@ -188,9 +188,18 @@ function ReminderRow({ reminder }: { reminder: AppointmentReminder }) {
         {reminder.appointmentStartsAt === null ? '—' : formatDateTime(reminder.appointmentStartsAt)}
       </td>
       <td>{reminder.customerName}</td>
-      <td>{reminder.reminderType}</td>
       <td>
-        <span className={`pill status-pill status-${reminder.status}`}>{reminder.status}</span>
+        {reminder.reminderType}
+        {reminder.channel === 'Push' && <small className="reminder-channel"> (app)</small>}
+      </td>
+      <td>
+        {/* A push "Sent" only means Expo accepted it, not that the customer saw it. */}
+        <span
+          className={`pill status-pill status-${reminder.status}`}
+          title={reminder.channel === 'Push' && reminder.status === 'Sent' ? 'Accepted by Expo for the customer’s phone' : undefined}
+        >
+          {reminder.channel === 'Push' && reminder.status === 'Sent' ? 'Accepted' : reminder.status}
+        </span>
       </td>
       <td className="numeric">{reminder.attemptCount}</td>
       <td>{reminder.sentAt === null ? '—' : formatDateTime(reminder.sentAt)}</td>

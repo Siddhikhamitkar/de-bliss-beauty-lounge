@@ -495,12 +495,14 @@ public class DeBlissDbContextModelTests
     }
 
     [Fact]
-    public void A_pending_reminder_for_the_same_appointment_type_and_moment_cannot_be_planned_twice()
+    public void A_pending_reminder_for_the_same_appointment_type_channel_and_moment_cannot_be_planned_twice()
     {
+        // Per channel: the WhatsApp and push notice for the same moment are two rows.
         var index = TestModel.Entity(typeof(AppointmentReminder)).GetIndexes()
             .Single(i => i.Properties.Select(p => p.Name).SequenceEqual([
                 nameof(AppointmentReminder.AppointmentId),
                 nameof(AppointmentReminder.ReminderType),
+                nameof(AppointmentReminder.Channel),
                 nameof(AppointmentReminder.ScheduledAt)]));
 
         Assert.True(index.IsUnique);

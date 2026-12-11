@@ -41,7 +41,13 @@ public enum ReminderStatus
 /// </summary>
 public enum NotificationChannel
 {
-    WhatsApp = 0
+    WhatsApp = 0,
+
+    /// <summary>
+    /// The customer app, through Expo. Planned only for customers with an
+    /// active phone, and sent by the push worker rather than the WhatsApp one.
+    /// </summary>
+    Push = 1
 }
 
 /// <summary>

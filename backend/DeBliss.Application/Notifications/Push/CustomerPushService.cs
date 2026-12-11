@@ -10,6 +10,9 @@ public interface ICustomerPushService
 {
     Task<PushPreferencesDto> RegisterDeviceAsync(Guid customerId, RegisterPushDeviceRequest request, CancellationToken ct = default);
     Task UnregisterDeviceAsync(Guid customerId, UnregisterPushDeviceRequest request, CancellationToken ct = default);
+
+    /// <summary>Stops every phone of the customer receiving, e.g. when they delete their sign-in account.</summary>
+    Task DeactivateAllDevicesAsync(Guid customerId, string reason, CancellationToken ct = default);
     Task<PushPreferencesDto> GetPreferencesAsync(Guid customerId, CancellationToken ct = default);
     Task<PushPreferencesDto> UpdatePreferencesAsync(Guid customerId, UpdatePushPreferencesRequest request, CancellationToken ct = default);
     Task MarkOpenedAsync(Guid customerId, PushOpenedRequest request, CancellationToken ct = default);
@@ -26,7 +29,8 @@ public sealed class CustomerPushService(
     IPushRepository push,
     IUnitOfWork unitOfWork,
     PushOptions options,
-    TimeProvider timeProvider) : ICustomerPushService
+    TimeProvider timeProvider,
+    ReminderPlanner? reminderPlanner = null) : ICustomerPushService
 {
     public static readonly IReadOnlySet<string> UnregisterReasons =
         new HashSet<string>(StringComparer.Ordinal) { "SignedOut", "PermissionDenied" };
@@ -102,7 +106,26 @@ public sealed class CustomerPushService(
         }
 
         await unitOfWork.SaveChangesAsync(ct);
+
+        // Upcoming reminders planned before this phone existed now reach the app too.
+        if (reminderPlanner is not null)
+        {
+            await reminderPlanner.PlanPushForCustomerAsync(customerId, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+
         return await GetPreferencesAsync(customerId, ct);
+    }
+
+    public async Task DeactivateAllDevicesAsync(Guid customerId, string reason, CancellationToken ct = default)
+    {
+        var now = timeProvider.GetUtcNow();
+        foreach (var device in await push.ActiveDevicesForCustomerAsync(customerId, ct))
+        {
+            Deactivate(device, reason, now);
+        }
+
+        await unitOfWork.SaveChangesAsync(ct);
     }
 
     public async Task UnregisterDeviceAsync(Guid customerId, UnregisterPushDeviceRequest request, CancellationToken ct = default)

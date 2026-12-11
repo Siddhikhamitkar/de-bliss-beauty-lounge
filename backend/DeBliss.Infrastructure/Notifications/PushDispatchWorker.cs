@@ -54,6 +54,21 @@ public sealed class PushDispatchWorker(
                         result.Failed,
                         result.ReceiptsChecked);
                 }
+
+                // Appointment notices planned for the app (the Push rows of the reminder queue).
+                var appointments = scope.ServiceProvider.GetRequiredService<IAppointmentPushService>();
+                var appointmentResult = await appointments.ProcessDueAsync(stoppingToken);
+
+                if (appointmentResult.Processed > 0)
+                {
+                    logger.LogInformation(
+                        "Appointment push cycle: {Sent} sent, {Skipped} skipped, {Cancelled} cancelled, {Failed} failed, {Deferred} retrying.",
+                        appointmentResult.Sent,
+                        appointmentResult.Skipped,
+                        appointmentResult.Cancelled,
+                        appointmentResult.Failed,
+                        appointmentResult.Deferred);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

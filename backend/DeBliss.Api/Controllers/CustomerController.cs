@@ -89,11 +89,15 @@ public sealed class CustomerController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteAccount(
         [FromBody] DeleteCustomerAccountRequest request,
+        [FromServices] DeBliss.Application.Notifications.Push.ICustomerPushService push,
         CancellationToken cancellationToken)
     {
         var customerId = CustomerSelfIdentity.Resolve(User);
 
         await accounts.DeleteAccountAsync(customerId, request, cancellationToken);
+
+        // The sign-in is gone, so no phone should keep receiving this customer's notifications.
+        await push.DeactivateAllDevicesAsync(customerId, "AccountDeleted", cancellationToken);
         AuthCookie.Clear(Response);
 
         return NoContent();

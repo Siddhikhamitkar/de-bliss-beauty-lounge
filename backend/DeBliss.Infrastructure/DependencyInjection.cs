@@ -78,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAppointmentReminderRepository, AppointmentReminderRepository>();
+        services.AddScoped<IReminderChannelDirectory, ReminderChannelDirectory>();
         services.AddScoped<IReminderRuleRepository, ReminderRuleRepository>();
 
         // One identity per process run: the machine + PID + a run guid make

@@ -136,6 +136,17 @@ describe('RemindersPage', () => {
     expect(screen.getByText('2')).toBeInTheDocument()
   })
 
+  it('marks app notices and never calls an accepted push delivered', async () => {
+    vi.mocked(searchReminders).mockResolvedValue([
+      reminder({ channel: 'Push', status: 'Sent', sentAt: '2026-10-03T07:00:00Z' }),
+    ])
+    render(<RemindersPage />)
+
+    expect(await screen.findByText('(app)')).toBeInTheDocument()
+    expect(screen.getByText('Accepted', { selector: 'span.pill' })).toBeInTheDocument()
+    expect(screen.queryByText('Sent', { selector: 'span.pill' })).not.toBeInTheDocument()
+  })
+
   it('narrows the history with the status and type filters', async () => {
     const user = userEvent.setup()
     render(<RemindersPage />)

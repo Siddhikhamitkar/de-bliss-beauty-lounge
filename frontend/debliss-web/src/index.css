@@ -5840,3 +5840,5 @@ input[type='radio'] {
   .push-layout, .push-actions { grid-template-columns: 1fr; }
   .push-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.reminder-channel { color: var(--muted); }

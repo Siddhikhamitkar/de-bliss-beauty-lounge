@@ -1268,7 +1268,7 @@ namespace DeBliss.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status", "ScheduledAt");
 
-                    b.HasIndex("AppointmentId", "ReminderType", "ScheduledAt")
+                    b.HasIndex("AppointmentId", "ReminderType", "Channel", "ScheduledAt")
                         .IsUnique()
                         .HasFilter("[Status] = 'Pending'");
 

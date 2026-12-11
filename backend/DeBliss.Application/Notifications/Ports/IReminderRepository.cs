@@ -44,6 +44,7 @@ public interface IAppointmentReminderRepository
         DateTimeOffset now,
         DateTimeOffset leaseCutoff,
         int take,
+        NotificationChannel channel,
         CancellationToken ct = default);
 
     /// <summary>
@@ -62,6 +63,19 @@ public interface IAppointmentReminderRepository
     Task<AppointmentReminder?> LoadClaimedAsync(Guid reminderId, string workerId, CancellationToken ct = default);
 
     void Add(AppointmentReminder reminder);
+}
+
+/// <summary>
+/// Which channels an appointment notice goes out on for a customer. WhatsApp
+/// is always planned (consent is checked when it is sent); Push only when the
+/// customer has a phone registered for notifications.
+/// </summary>
+public interface IReminderChannelDirectory
+{
+    Task<IReadOnlyList<NotificationChannel>> ChannelsForAsync(Guid customerId, CancellationToken ct = default);
+
+    /// <summary>Tracked future timed reminders (Pending) for the customer, any channel.</summary>
+    Task<IReadOnlyList<AppointmentReminder>> PendingRemindersForCustomerAsync(Guid customerId, DateTimeOffset after, CancellationToken ct = default);
 }
 
 /// <summary>Rule persistence for the reminder settings screen and the planner.</summary>
