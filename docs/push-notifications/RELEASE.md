@@ -106,3 +106,16 @@ eas build --profile production --platform ios --auto-submit
 - API / admin / website: redeploy the previous commit; new tables stay unused.
 - Database: leave the new tables and index in place (harmless).
 - Older app builds keep working; they just never register for push.
+
+## 8. Long-lived app sessions (follow-up) — needs approval
+
+Keeps customers signed in to the app (90 days from last use) instead of one hour.
+
+1. Database: run `docs/push-notifications/migrate-to-AddAppSessions.idempotent.sql`
+   (creates the `AppSessions` table and three indexes; nothing else changes).
+   Run sqlcmd with `-I` (QUOTED_IDENTIFIER ON).
+2. API: push `develop` to `production` (no new App Service settings).
+3. App: new iOS build of 1.1.0 (build 3) — build 2 does not contain this.
+   Submit build 3 for review, not build 2.
+
+Older app builds keep working as before (signed out after an hour).
