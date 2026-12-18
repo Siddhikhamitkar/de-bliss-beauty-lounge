@@ -55,8 +55,9 @@ public class DeBlissDbContextModelTests
         // The core entities above plus SalarySlip, LoyaltySettings,
         // CustomerLoyaltyTransaction, CustomerVerificationCode, Expense and the five
         // marketing tables (campaigns, offers, offer staff, dates and reserved slots)
-        // and the four push tables (devices, preferences, notifications, deliveries).
-        Assert.Equal(42, TestModel.Model.GetEntityTypes().Count());
+        // the four push tables (devices, preferences, notifications, deliveries)
+        // and AppSession (long-lived customer-app sign-ins).
+        Assert.Equal(43, TestModel.Model.GetEntityTypes().Count());
     }
 
     [Theory]

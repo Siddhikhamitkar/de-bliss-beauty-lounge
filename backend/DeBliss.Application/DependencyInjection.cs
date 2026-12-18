@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICustomerAccessService, CustomerAccessService>();
         services.AddScoped<ICustomerAccountService, CustomerAccountService>();
+        services.AddScoped<IAppSessionService, AppSessionService>();
         services.AddOptions<CustomerOtpOptions>();
         services.AddScoped<ReminderPlanner>();
         services.AddScoped<IReminderDispatchService, ReminderDispatchService>();

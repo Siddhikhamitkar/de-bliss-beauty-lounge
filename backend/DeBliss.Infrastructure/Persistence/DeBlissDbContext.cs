@@ -92,6 +92,8 @@ public class DeBlissDbContext(DbContextOptions<DeBlissDbContext> options)
 
     public DbSet<CustomerVerificationCode> CustomerVerificationCodes => Set<CustomerVerificationCode>();
 
+    public DbSet<AppSession> AppSessions => Set<AppSession>();
+
     public DbSet<DeBliss.Domain.Marketing.Campaign> Campaigns => Set<DeBliss.Domain.Marketing.Campaign>();
 
     public DbSet<DeBliss.Domain.Marketing.CampaignOffer> CampaignOffers => Set<DeBliss.Domain.Marketing.CampaignOffer>();
