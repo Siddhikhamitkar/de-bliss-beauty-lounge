@@ -23,4 +23,10 @@ public class SalonSettings : AuditableEntity
     /// or whether VAT is added at the till (exclusive).
     /// </summary>
     public bool PricesIncludeTax { get; set; }
+
+    /// <summary>
+    /// The reception WhatsApp number (E.164) behind the "Ask us on WhatsApp"
+    /// links on the website and app. Null hides the links.
+    /// </summary>
+    public string? WhatsAppNumber { get; set; }
 }

@@ -13,3 +13,16 @@ public sealed record TaxSettingsDto(decimal TaxRate, bool PricesIncludeTax);
 /// rather than a silent default.
 /// </summary>
 public sealed record SaveTaxSettingsRequest(decimal? TaxRate, bool? PricesIncludeTax);
+
+/// <summary>The salon contact details the owner manages.</summary>
+public sealed record ContactSettingsDto(string? WhatsAppNumber);
+
+/// <summary>Empty or null WhatsApp number hides the WhatsApp links.</summary>
+public sealed record SaveContactSettingsRequest(string? WhatsAppNumber);
+
+/// <summary>
+/// What the website and app need to offer contact and time requests:
+/// the WhatsApp number (null when not set) and the salon-local window,
+/// as HH:mm, in which customers may ask for a time.
+/// </summary>
+public sealed record PublicSalonContactDto(string? WhatsAppNumber, string RequestWindowStart, string RequestWindowEnd);

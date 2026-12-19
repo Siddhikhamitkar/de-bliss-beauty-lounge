@@ -13,5 +13,6 @@ public class SalonSettingsConfiguration : IEntityTypeConfiguration<SalonSettings
 
         // A percentage with two decimals: 5.00, never a fraction of one.
         builder.Property(settings => settings.TaxRate).HasPrecision(5, 2);
+        builder.Property(settings => settings.WhatsAppNumber).HasMaxLength(20);
     }
 }

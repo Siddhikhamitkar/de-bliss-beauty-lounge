@@ -2,7 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { AuthUser } from '../api/auth.ts'
+import { countOpenTimeRequests } from '../api/timeRequests.ts'
 import { AppSidebar } from './AppSidebar.tsx'
+
+vi.mock('../api/timeRequests.ts', () => ({
+  TIME_REQUESTS_CHANGED: 'debliss:time-requests-changed',
+  countOpenTimeRequests: vi.fn(() => Promise.resolve(0)),
+}))
 
 const RECEPTIONIST: AuthUser = {
   id: 'u2',
@@ -125,5 +131,20 @@ describe('AppSidebar', () => {
     render(<AppSidebar currentPath="/owner/dashboard" user={OWNER} onNavigate={() => {}} />)
 
     expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('AppSidebar request badge', () => {
+  it('shows how many fit-in requests are waiting, and none for staff', async () => {
+    vi.mocked(countOpenTimeRequests).mockResolvedValue(3)
+
+    const { unmount } = render(<AppSidebar currentPath="/calendar" user={RECEPTIONIST} onNavigate={() => {}} />)
+
+    expect(await screen.findByLabelText('3 waiting')).toHaveTextContent('3')
+    unmount()
+
+    vi.mocked(countOpenTimeRequests).mockClear()
+    render(<AppSidebar currentPath="/staff/dashboard" user={STAFF} onNavigate={() => {}} />)
+    expect(countOpenTimeRequests).not.toHaveBeenCalled()
   })
 })

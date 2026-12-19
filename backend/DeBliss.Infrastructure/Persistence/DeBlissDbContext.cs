@@ -94,6 +94,8 @@ public class DeBlissDbContext(DbContextOptions<DeBlissDbContext> options)
 
     public DbSet<AppSession> AppSessions => Set<AppSession>();
 
+    public DbSet<TimeRequest> TimeRequests => Set<TimeRequest>();
+
     public DbSet<DeBliss.Domain.Marketing.Campaign> Campaigns => Set<DeBliss.Domain.Marketing.Campaign>();
 
     public DbSet<DeBliss.Domain.Marketing.CampaignOffer> CampaignOffers => Set<DeBliss.Domain.Marketing.CampaignOffer>();

@@ -3,6 +3,7 @@ import type { RoleName } from '../api/auth.ts'
 export type IconName =
   | 'dashboard'
   | 'calendar'
+  | 'requests'
   | 'customers'
   | 'services'
   | 'staff'
@@ -48,6 +49,7 @@ export const NAV_GROUPS: { key: NavGroup; label: string }[] = [
 export const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', group: 'workspace', path: '/receptionist/dashboard', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'calendar', label: 'Calendar', icon: 'calendar', group: 'workspace', path: '/calendar', roles: ['OWNER', 'RECEPTIONIST'] },
+  { key: 'requests', label: 'Requests', icon: 'requests', group: 'workspace', path: '/requests', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'customers', label: 'Customers', icon: 'customers', group: 'workspace', path: '/customers', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'services', label: 'Services', icon: 'services', group: 'catalog', path: '/services', roles: ['OWNER', 'RECEPTIONIST'] },
   { key: 'staff', label: 'Staff', icon: 'staff', group: 'catalog', path: '/staff', roles: ['OWNER', 'RECEPTIONIST'] },

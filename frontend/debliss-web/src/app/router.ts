@@ -48,6 +48,7 @@ const ROUTE_ACCESS: Record<string, readonly string[]> = {
   '/receptionist/dashboard': ['OWNER', 'RECEPTIONIST'],
   '/staff/dashboard': ['STAFF'],
   '/calendar': ['OWNER', 'RECEPTIONIST'],
+  '/requests': ['OWNER', 'RECEPTIONIST'],
   '/customers': ['OWNER', 'RECEPTIONIST'],
   '/services': ['OWNER', 'RECEPTIONIST'],
   '/categories': ['OWNER', 'RECEPTIONIST'],

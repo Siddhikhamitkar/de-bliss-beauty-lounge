@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { TIME_REQUESTS_CHANGED, countOpenTimeRequests } from '../api/timeRequests.ts'
 import type { AuthUser } from '../api/auth.ts'
 import { NAV_GROUPS, NAV_ITEMS, ACTIVE_ALIASES } from './navConfig.ts'
 import type { IconName } from './navConfig.ts'
@@ -10,6 +12,12 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
       <rect x="13" y="4" width="7" height="7" rx="1.6" />
       <rect x="4" y="13" width="7" height="7" rx="1.6" />
       <rect x="13" y="13" width="7" height="7" rx="1.6" />
+    </>
+  ),
+  requests: (
+    <>
+      <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
+      <path d="M12 8.5v3.2l2 1.3" />
     </>
   ),
   calendar: (
@@ -105,6 +113,45 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
   ),
 }
 
+/** How often the open-request badge recounts while the admin is open. */
+const REQUEST_COUNT_INTERVAL_MS = 60_000
+
+/**
+ * The number of "fit me in" requests waiting, for the Requests badge. Polls
+ * once a minute and recounts at once after a request is answered; a failed
+ * count leaves the last one shown.
+ */
+function useOpenRequestCount(enabled: boolean): number {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+
+    let live = true
+    const refresh = () => {
+      countOpenTimeRequests()
+        .then(open => {
+          if (live) setCount(open)
+        })
+        .catch(() => undefined)
+    }
+
+    refresh()
+    const timer = window.setInterval(refresh, REQUEST_COUNT_INTERVAL_MS)
+    window.addEventListener(TIME_REQUESTS_CHANGED, refresh)
+
+    return () => {
+      live = false
+      window.clearInterval(timer)
+      window.removeEventListener(TIME_REQUESTS_CHANGED, refresh)
+    }
+  }, [enabled])
+
+  return enabled ? count : 0
+}
+
 function NavIcon({ name }: { name: IconName }) {
   return (
     <svg
@@ -140,6 +187,7 @@ export function AppSidebar({
 }) {
   const items = NAV_ITEMS.filter(item => item.roles.some(role => user.roles.includes(role)))
   const activePath = ACTIVE_ALIASES[currentPath] ?? currentPath
+  const openRequests = useOpenRequestCount(items.some(item => item.key === 'requests'))
 
   return (
     <aside className="app-sidebar" aria-label="Main navigation">
@@ -181,6 +229,11 @@ export function AppSidebar({
                   >
                     <NavIcon name={item.icon} />
                     <span className="side-nav-label">{item.label}</span>
+                    {item.key === 'requests' && openRequests > 0 && (
+                      <span className="side-nav-badge" aria-label={`${openRequests} waiting`}>
+                        {openRequests}
+                      </span>
+                    )}
                     {item.path === undefined && (
                       <>
                         {' '}

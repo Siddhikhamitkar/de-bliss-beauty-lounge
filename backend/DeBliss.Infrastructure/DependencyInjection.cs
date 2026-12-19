@@ -119,6 +119,7 @@ public static class DependencyInjection
             otpSender.CreateSender(provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddScoped<DeBliss.Application.Identity.Ports.ICustomerVerificationCodeRepository, CustomerVerificationCodeRepository>();
         services.AddScoped<DeBliss.Application.Identity.Ports.IAppSessionRepository, AppSessionRepository>();
+        services.AddScoped<DeBliss.Application.Scheduling.TimeRequests.ITimeRequestRepository, TimeRequestRepository>();
 
         return services;
     }

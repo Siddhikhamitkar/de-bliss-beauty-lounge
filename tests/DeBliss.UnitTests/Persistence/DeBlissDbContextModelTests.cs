@@ -56,8 +56,9 @@ public class DeBlissDbContextModelTests
         // CustomerLoyaltyTransaction, CustomerVerificationCode, Expense and the five
         // marketing tables (campaigns, offers, offer staff, dates and reserved slots)
         // the four push tables (devices, preferences, notifications, deliveries)
-        // and AppSession (long-lived customer-app sign-ins).
-        Assert.Equal(43, TestModel.Model.GetEntityTypes().Count());
+        // AppSession (long-lived customer-app sign-ins) and TimeRequest
+        // ("can you fit me in?" requests).
+        Assert.Equal(44, TestModel.Model.GetEntityTypes().Count());
     }
 
     [Theory]

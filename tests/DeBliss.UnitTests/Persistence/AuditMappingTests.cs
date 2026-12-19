@@ -47,6 +47,7 @@ public class AuditMappingTests
                 typeof(DeBliss.Domain.Loyalty.CustomerLoyaltyTransaction),
                 typeof(DeBliss.Domain.Customers.CustomerVerificationCode),
                 typeof(DeBliss.Domain.Staffing.SalarySlip),
+                typeof(DeBliss.Domain.Scheduling.TimeRequest),
                 typeof(UserRole),
             ],
             nonAuditable);

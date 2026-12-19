@@ -66,6 +66,57 @@ public sealed class SettingsService(
         return new TaxSettingsDto(current.TaxRate, current.PricesIncludeTax);
     }
 
+    public async Task<ContactSettingsDto> GetContactAsync(CancellationToken cancellationToken = default)
+    {
+        var current = await settings.GetAsync(cancellationToken);
+
+        return new ContactSettingsDto(current?.WhatsAppNumber);
+    }
+
+    public async Task<ContactSettingsDto> UpdateContactAsync(
+        SaveContactSettingsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        string? number = null;
+
+        if (!string.IsNullOrWhiteSpace(request.WhatsAppNumber))
+        {
+            number = Domain.Customers.MobileNumber.Normalize(request.WhatsAppNumber);
+
+            if (number is null)
+            {
+                throw new ValidationFailedException(new Dictionary<string, string[]>(StringComparer.Ordinal)
+                {
+                    ["whatsAppNumber"] = ["Enter a valid mobile number, for example +971 50 123 4567."]
+                });
+            }
+        }
+
+        var current = await settings.GetTrackedAsync(cancellationToken);
+
+        if (current is null)
+        {
+            current = DefaultSettings();
+            settings.Add(current);
+        }
+
+        current.WhatsAppNumber = number;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return new ContactSettingsDto(current.WhatsAppNumber);
+    }
+
+    public async Task<PublicSalonContactDto> GetPublicContactAsync(CancellationToken cancellationToken = default)
+    {
+        var current = await settings.GetAsync(cancellationToken);
+
+        return new PublicSalonContactDto(
+            current?.WhatsAppNumber,
+            Scheduling.TimeRequestRules.WindowStart.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            Scheduling.TimeRequestRules.WindowEnd.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static SalonSettings DefaultSettings() => new()
     {
         Id = SalonSettings.SingletonId,

@@ -65,9 +65,10 @@ public sealed class AppointmentService(
         SaveAppointmentRequest request,
         CancellationToken cancellationToken = default,
         AppointmentSource source = AppointmentSource.Reception,
-        OfferBookingTerms? offer = null)
+        OfferBookingTerms? offer = null,
+        bool fitInAnyway = false)
     {
-        var (start, lines, notes, bundle) = await ValidateBookingAsync(request, excludeId: null, cancellationToken);
+        var (start, lines, notes, bundle) = await ValidateBookingAsync(request, excludeId: null, cancellationToken, fitInAnyway);
 
         if (offer is not null && (bundle is not null || !lines.Any(line => line.Service.Id == offer.ServiceId)))
         {
@@ -368,7 +369,8 @@ public sealed class AppointmentService(
         ServiceBundle? Bundle)> ValidateBookingAsync(
         SaveAppointmentRequest request,
         Guid? excludeId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool skipAvailability = false)
     {
         var errors = new ValidationErrorBuilder();
 
@@ -535,7 +537,12 @@ public sealed class AppointmentService(
 
         var end = start.AddMinutes(lines.Sum(line => line.Service.DurationMinutes));
 
-        await EnsureAvailableAsync(excludeId, lines, start, end, cancellationToken);
+        // Reception may knowingly fit a customer in over a busy calendar (a
+        // "fit me in" request it accepted); everything else is still validated.
+        if (!skipAvailability)
+        {
+            await EnsureAvailableAsync(excludeId, lines, start, end, cancellationToken);
+        }
 
         return (start, lines, request.Notes?.Trim(), bundle);
     }

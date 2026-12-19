@@ -9,4 +9,12 @@ public interface ISettingsService
     Task<TaxSettingsDto> UpdateTaxAsync(
         SaveTaxSettingsRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<ContactSettingsDto> GetContactAsync(CancellationToken cancellationToken = default);
+
+    Task<ContactSettingsDto> UpdateContactAsync(
+        SaveContactSettingsRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<PublicSalonContactDto> GetPublicContactAsync(CancellationToken cancellationToken = default);
 }

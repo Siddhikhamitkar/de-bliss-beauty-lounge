@@ -18,6 +18,8 @@ import { AppSidebar } from './layout/AppSidebar.tsx'
 import { AppTopBar } from './layout/AppTopBar.tsx'
 import { InventoryPage } from './inventory/InventoryPage.tsx'
 import { RemindersPage } from './reminders/RemindersPage.tsx'
+import { TimeRequestsPage } from './requests/TimeRequestsPage.tsx'
+import { ContactSettingsPanel } from './settings/ContactSettingsPanel.tsx'
 import { ServicesPage } from './services/ServicesPage.tsx'
 import { SettingsPage } from './settings/SettingsPage.tsx'
 import { LoyaltySettingsPage } from './settings/LoyaltySettingsPage.tsx'
@@ -162,7 +164,13 @@ function AppRoutes() {
         {path === '/coupons' && <CouponsPage />}
         {path === '/inventory' && <InventoryPage canManageInventory={user.roles.includes('OWNER')} />}
         {path === '/reminders' && <RemindersPage />}
-        {path === '/settings' && <SettingsPage />}
+        {path === '/requests' && <TimeRequestsPage />}
+        {path === '/settings' && (
+          <>
+            <SettingsPage />
+            <ContactSettingsPanel />
+          </>
+        )}
         {path === '/loyalty' && <LoyaltySettingsPage />}
         {path === '/expenses' && <ExpensesPage isOwner={user.roles.includes('OWNER')} />}
         {path === '/marketing' && <MarketingPage />}
