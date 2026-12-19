@@ -9,9 +9,8 @@ namespace DeBliss.Api.Security;
 /// <summary>
 /// Signs short-lived access tokens (60 minutes) carrying the user's id, name,
 /// email, roles and optional staff link as claims. A per-token identifier (jti)
-/// lets the logout flow revoke the exact token that was presented. No refresh
-/// token yet — that is a documented follow-up; sessions simply expire and the
-/// SPA returns to the login page.
+/// lets the logout flow revoke the exact token that was presented. Longer sign-ins
+/// renew these through <see cref="DeBliss.Application.Identity.IAppSessionService"/>.
 /// </summary>
 public sealed class JwtTokenIssuer(IConfiguration configuration, TimeProvider clock)
 {

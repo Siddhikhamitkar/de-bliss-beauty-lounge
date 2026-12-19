@@ -11,6 +11,7 @@ namespace DeBliss.Api.Controllers;
 [Produces("application/json")]
 public sealed class AuthController(
     IAuthService auth,
+    IAppSessionService appSessions,
     JwtTokenIssuer tokens,
     TokenRevocation revocations) : ControllerBase
 {
@@ -71,11 +72,64 @@ public sealed class AuthController(
             });
         }
 
-        var token = tokens.Issue(user, await auth.GetSecurityStampAsync(user.Id, cancellationToken));
+        var stamp = await auth.GetSecurityStampAsync(user.Id, cancellationToken);
 
-        AuthCookie.Append(Response, token);
+        AuthCookie.Append(Response, tokens.Issue(user, stamp));
+
+        // A new sign-in replaces whatever long-lived one this browser held.
+        if (Request.Cookies.TryGetValue(AuthToken.RefreshCookieName, out var previous))
+        {
+            await appSessions.EndAsync(previous, cancellationToken);
+            AuthCookie.ClearRefresh(Response);
+        }
+
+        if (request.RememberMe
+            && await appSessions.StartAsync(user.Id, stamp, cancellationToken, AppSessionAudience.Portal) is { } grant)
+        {
+            AuthCookie.AppendRefresh(Response, grant.RefreshToken, grant.ExpiresAt);
+        }
 
         return Ok(user);
+    }
+
+    /// <summary>Renews an admin-portal sign-in from its long-lived cookie.</summary>
+    /// <remarks>
+    /// Used when the 60-minute session cookie has run out. 200 sets a fresh pair of
+    /// cookies; 204 means this browser holds no long-lived sign-in; 401 means it has
+    /// ended (signed out, unused for 30 days, account deactivated) and is cleared.
+    /// The cookie is HttpOnly and SameSite=Strict, so no other site can trigger this.
+    /// </remarks>
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [ProducesResponseType(typeof(AuthUserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthUserDto>> Refresh(CancellationToken cancellationToken)
+    {
+        if (!Request.Cookies.TryGetValue(AuthToken.RefreshCookieName, out var refreshToken))
+        {
+            return NoContent();
+        }
+
+        var renewal = await appSessions.RenewAsync(refreshToken, cancellationToken, AppSessionAudience.Portal);
+
+        if (renewal is null)
+        {
+            AuthCookie.ClearRefresh(Response);
+
+            return Unauthorized(new ProblemDetails
+            {
+                Title = "Session ended",
+                Detail = "Please sign in again.",
+                Status = StatusCodes.Status401Unauthorized,
+            });
+        }
+
+        AuthCookie.Append(Response, tokens.Issue(renewal.User, renewal.SecurityStamp));
+        AuthCookie.AppendRefresh(Response, renewal.RefreshToken, renewal.ExpiresAt);
+
+        return Ok(renewal.User);
     }
 
     /// <summary>The current signed-in user, or 401 when there is none.</summary>
@@ -92,14 +146,14 @@ public sealed class AuthController(
     }
 
     /// <summary>
-    /// Signs the presented token out: revokes it so replaying it fails with 401, and
-    /// drops the session cookie. Anonymous on purpose — it must also work when the
+    /// Signs the presented token out: revokes it so replaying it fails with 401, ends
+    /// the browser's long-lived sign-in and drops both cookies. Anonymous on purpose — it must also work when the
     /// token just expired.
     /// </summary>
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         if (TryGetPresentedToken(out var token))
         {
@@ -110,7 +164,13 @@ public sealed class AuthController(
             }
         }
 
+        if (Request.Cookies.TryGetValue(AuthToken.RefreshCookieName, out var refreshToken))
+        {
+            await appSessions.EndAsync(refreshToken, cancellationToken);
+        }
+
         AuthCookie.Clear(Response);
+        AuthCookie.ClearRefresh(Response);
 
         return NoContent();
     }

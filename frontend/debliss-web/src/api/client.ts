@@ -76,6 +76,62 @@ export function toQueryString(values: Record<string, QueryValue>): string {
   return text.length === 0 ? '' : `?${text}`
 }
 
+type RenewOutcome = 'renewed' | 'ended' | 'unavailable'
+
+let renewal: Promise<RenewOutcome> | null = null
+
+/**
+ * Trades the browser's long-lived HttpOnly cookie for a fresh session.
+ * Simultaneous callers share one renewal. Only a definite answer from the API
+ * counts as 'ended'; a dropped connection does not sign anyone out.
+ */
+export function renewSession(): Promise<RenewOutcome> {
+  renewal ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+    .then<RenewOutcome, RenewOutcome>(
+      response => {
+        if (response.status === 200) return 'renewed'
+        return response.status === 204 || response.status === 401 ? 'ended' : 'unavailable'
+      },
+      () => 'unavailable',
+    )
+    .finally(() => {
+      renewal = null
+    })
+
+  return renewal
+}
+
+/** Waits for a renewal in progress, so sign-out always ends the newest session. */
+export async function settleRenewal(): Promise<void> {
+  await renewal
+}
+
+/** These answer 401 (or sign out) by themselves; renewing for them makes no sense. */
+const withoutRenewal = new Set(['/auth/login', '/auth/logout'])
+
+/**
+ * Sends a call, renewing the session and repeating it once when the hour-long
+ * session has run out. The API refuses an expired session before doing any
+ * work, so repeating is safe for saves too. When the session is really over,
+ * the auth context hears about it and returns to the login page.
+ */
+async function send(path: string, init: RequestInit): Promise<Response> {
+  const response = await fetch(`/api${path}`, init)
+
+  if (response.status !== 401 || withoutRenewal.has(path)) {
+    return response
+  }
+
+  const outcome = await renewSession()
+  const answer = outcome === 'renewed' ? await fetch(`/api${path}`, init) : response
+
+  if (answer.status === 401 && outcome !== 'unavailable' && !path.startsWith('/auth/')) {
+    window.dispatchEvent(new CustomEvent('debliss:unauthorized'))
+  }
+
+  return answer
+}
+
 /**
  * Every call goes through here so the relative `/api` prefix — and with it the
  * dev-server proxy that makes the browser's requests same-origin — is written
@@ -84,7 +140,7 @@ export function toQueryString(values: Record<string, QueryValue>): string {
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const hasBody = body !== undefined
 
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     method,
     credentials: 'same-origin',
     headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
@@ -92,13 +148,6 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   })
 
   if (!response.ok) {
-    // A 401 outside the auth endpoints themselves means the session expired or
-    // was revoked: the auth context listens for this and returns to the login
-    // page. Login's own 401 (bad credentials) must not trigger that.
-    if (response.status === 401 && !path.startsWith('/auth/')) {
-      window.dispatchEvent(new CustomEvent('debliss:unauthorized'))
-    }
-
     throw new ApiError(response.status, await readProblem(response))
   }
 
@@ -113,17 +162,13 @@ export async function request<T>(method: string, path: string, body?: unknown): 
  * answer, with the same 401 and problem-document handling as `request`.
  */
 export async function requestForm<T>(method: string, path: string, form: FormData): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     method,
     credentials: 'same-origin',
     body: form,
   })
 
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/')) {
-      window.dispatchEvent(new CustomEvent('debliss:unauthorized'))
-    }
-
     throw new ApiError(response.status, await readProblem(response))
   }
 
@@ -138,17 +183,13 @@ export async function requestForm<T>(method: string, path: string, form: FormDat
  * body; errors decode as problems exactly like every other call.
  */
 export async function requestBlob(method: string, path: string, form?: FormData): Promise<Blob> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     method,
     credentials: 'same-origin',
     body: form,
   })
 
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/')) {
-      window.dispatchEvent(new CustomEvent('debliss:unauthorized'))
-    }
-
     throw new ApiError(response.status, await readProblem(response))
   }
 

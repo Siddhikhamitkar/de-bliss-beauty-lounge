@@ -10,7 +10,7 @@ namespace DeBliss.Api.Controllers;
 /// Long-lived sign-ins for the customer and staff apps. The app signs in as before (login,
 /// activation), then opens an app session to get a refresh token, which it keeps
 /// in the phone's secure store and trades for a new short-lived access token
-/// whenever the current one runs out. The website and admin do not use this.
+/// whenever the current one runs out. The website does not use this; the admin uses /api/auth/refresh.
 /// </summary>
 [ApiController]
 [Route("api/auth/app-sessions")]

@@ -4448,6 +4448,20 @@ input[type='radio'] {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
+.login-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.login-remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
 .login-error {
   margin: 0;
   padding: 0.5rem 0.7rem;

@@ -19,4 +19,10 @@ public sealed record LoginRequest
     [Required]
     [MaxLength(200)]
     public required string Password { get; init; }
+
+    /// <summary>
+    /// Keeps an owner or reception sign-in alive in this browser (admin portal).
+    /// Ignored for other accounts: the phone apps open their own app session.
+    /// </summary>
+    public bool RememberMe { get; init; }
 }

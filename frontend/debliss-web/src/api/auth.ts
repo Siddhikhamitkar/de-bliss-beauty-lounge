@@ -1,4 +1,4 @@
-import { ApiError, request } from './client.ts'
+import { ApiError, request, settleRenewal } from './client.ts'
 
 /**
  * The safe user projection the auth endpoints return (and the only user shape
@@ -15,8 +15,8 @@ export interface AuthUser {
   staffId: string | null
 }
 
-export function login(email: string, password: string): Promise<AuthUser> {
-  return request<AuthUser>('POST', '/auth/login', { email, password })
+export function login(email: string, password: string, rememberMe: boolean): Promise<AuthUser> {
+  return request<AuthUser>('POST', '/auth/login', { email, password, rememberMe })
 }
 
 /**
@@ -35,6 +35,7 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-export function logout(): Promise<void> {
+export async function logout(): Promise<void> {
+  await settleRenewal()
   return request<void>('POST', '/auth/logout')
 }

@@ -15,6 +15,29 @@ public static class AuthCookie
         });
     }
 
+    public static void AppendRefresh(HttpResponse response, string refreshToken, DateTimeOffset expiresAt)
+    {
+        response.Cookies.Append(AuthToken.RefreshCookieName, refreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Path = AuthToken.RefreshCookiePath,
+            Expires = expiresAt,
+        });
+    }
+
+    public static void ClearRefresh(HttpResponse response)
+    {
+        response.Cookies.Delete(AuthToken.RefreshCookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Path = AuthToken.RefreshCookiePath,
+        });
+    }
+
     public static void Clear(HttpResponse response)
     {
         response.Cookies.Delete(AuthToken.CookieName, new CookieOptions

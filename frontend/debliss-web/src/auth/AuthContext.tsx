@@ -7,7 +7,7 @@ interface AuthContextValue {
   /** null while the current session is being checked, null afterwards when signed out. */
   user: AuthUser | null
   loading: boolean
-  login: (email: string, password: string) => Promise<AuthUser>
+  login: (email: string, password: string, rememberMe: boolean) => Promise<AuthUser>
   logout: () => Promise<void>
 }
 
@@ -15,7 +15,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 /**
  * Holds the signed-in user for the whole SPA. The session itself lives in the
- * API's HttpOnly cookie — nothing credential-shaped is kept in this context,
+ * API's HttpOnly cookies — nothing credential-shaped is kept in this context,
  * localStorage, or a log line.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -51,8 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('debliss:unauthorized', onUnauthorized)
   }, [])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const authenticated = await loginRequest(email, password)
+  const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
+    const authenticated = await loginRequest(email, password, rememberMe)
     setUser(authenticated)
     return authenticated
   }, [])

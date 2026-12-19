@@ -5,6 +5,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('session renewal', () => {
+  const answer = (status: number, body?: unknown) =>
+    new Response(body === undefined ? null : JSON.stringify(body), { status })
+
+  it('renews once for simultaneous calls and repeats them', async () => {
+    let signedIn = false
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/refresh') {
+        signedIn = true
+        return answer(200, {})
+      }
+      return signedIn ? answer(200, { ok: true }) : answer(401, {})
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(Promise.all([request('GET', '/staff'), request('POST', '/sales', { a: 1 })]))
+      .resolves.toEqual([{ ok: true }, { ok: true }])
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1)
+  })
+
+  it.each([
+    ['signs out when the long sign-in is over', 401, 1],
+    ['stays signed in when the API has a problem', 503, 0],
+  ])('%s', async (_name, refreshStatus, signOuts) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      answer(url === '/api/auth/refresh' ? refreshStatus : 401, {})))
+    const onUnauthorized = vi.fn()
+    window.addEventListener('debliss:unauthorized', onUnauthorized)
+
+    await expect(request('GET', '/staff')).rejects.toBeInstanceOf(ApiError)
+    expect(onUnauthorized).toHaveBeenCalledTimes(signOuts)
+    window.removeEventListener('debliss:unauthorized', onUnauthorized)
+  })
+
+  it('does not try to renew after a wrong password', async () => {
+    const fetchMock = vi.fn(async () => answer(401, {}))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(request('POST', '/auth/login', {})).rejects.toBeInstanceOf(ApiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('toQueryString', () => {
   it('drops undefined and empty values', () => {
     expect(

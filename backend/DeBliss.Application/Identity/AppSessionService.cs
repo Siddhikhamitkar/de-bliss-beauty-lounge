@@ -15,24 +15,41 @@ public sealed record AppSessionRenewal(
     string RefreshToken,
     DateTimeOffset ExpiresAt);
 
+/// <summary>Where a renewable sign-in is used. Each one admits only its own accounts.</summary>
+public enum AppSessionAudience
+{
+    /// <summary>The customer and staff phone apps.</summary>
+    Phone,
+
+    /// <summary>The admin portal in a browser: owner and reception accounts.</summary>
+    Portal,
+}
+
 public interface IAppSessionService
 {
     /// <summary>
-    /// Opens a renewable session for a signed-in customer or staff-app user. Null
-    /// when the account is neither, is inactive, or <paramref name="presentedStamp"/> is stale.
+    /// Opens a renewable session for a signed-in user. Null when the account does
+    /// not belong to <paramref name="audience"/>, is inactive, or <paramref name="presentedStamp"/> is stale.
     /// </summary>
-    Task<AppSessionGrant?> StartAsync(Guid userId, string? presentedStamp, CancellationToken cancellationToken);
+    Task<AppSessionGrant?> StartAsync(
+        Guid userId,
+        string? presentedStamp,
+        CancellationToken cancellationToken,
+        AppSessionAudience audience = AppSessionAudience.Phone);
 
     /// <summary>Trades a refresh token for its successor; null when the token can no longer be used.</summary>
-    Task<AppSessionRenewal?> RenewAsync(string refreshToken, CancellationToken cancellationToken);
+    Task<AppSessionRenewal?> RenewAsync(
+        string refreshToken,
+        CancellationToken cancellationToken,
+        AppSessionAudience audience = AppSessionAudience.Phone);
 
     /// <summary>Ends the sign-in the token belongs to. Unknown tokens are ignored.</summary>
     Task EndAsync(string refreshToken, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Long-lived customer-app and staff-app sign-ins. A session lasts <see cref="Lifetime"/> from
-/// its last renewal, so an app that is opened now and then stays signed in, and
+/// Long-lived customer-app, staff-app and admin-portal sign-ins. A session lasts
+/// <see cref="Lifetime"/> (<see cref="PortalLifetime"/> in the portal) from its last renewal, so an app that is opened now and then stays signed in, and
 /// one left unused for that long signs in again. Sessions end on sign-out, on a
 /// password reset, number change or account deletion (the security stamp changes),
 /// when the account is deactivated, and when an already-rotated token is replayed.
@@ -46,6 +63,9 @@ public sealed class AppSessionService(
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(90);
 
+    /// <summary>Shorter than the phone apps: the portal shows the whole business.</summary>
+    public static readonly TimeSpan PortalLifetime = TimeSpan.FromDays(30);
+
     /// <summary>
     /// How long a just-rotated token is still accepted. Covers an app that sent a
     /// renewal but lost the answer (network drop) and retries with the old token.
@@ -57,7 +77,8 @@ public sealed class AppSessionService(
     public async Task<AppSessionGrant?> StartAsync(
         Guid userId,
         string? presentedStamp,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        AppSessionAudience audience = AppSessionAudience.Phone)
     {
         var state = await users.GetSessionStateAsync(userId, cancellationToken);
 
@@ -68,19 +89,22 @@ public sealed class AppSessionService(
 
         var user = await auth.GetUserAsync(userId, cancellationToken);
 
-        if (user is null || !IsEligible(user))
+        if (user is null || !IsEligible(user, audience))
         {
             return null;
         }
 
-        var grant = Open(userId, Guid.NewGuid(), state.Value.SecurityStamp);
+        var grant = Open(userId, Guid.NewGuid(), state.Value.SecurityStamp, audience);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return grant;
     }
 
-    public async Task<AppSessionRenewal?> RenewAsync(string refreshToken, CancellationToken cancellationToken)
+    public async Task<AppSessionRenewal?> RenewAsync(
+        string refreshToken,
+        CancellationToken cancellationToken,
+        AppSessionAudience audience = AppSessionAudience.Phone)
     {
         var session = await FindAsync(refreshToken, cancellationToken);
 
@@ -118,7 +142,7 @@ public sealed class AppSessionService(
             ? await auth.GetUserAsync(session.UserId, cancellationToken)
             : null;
 
-        if (user is null || !IsEligible(user))
+        if (user is null || !IsEligible(user, audience))
         {
             await EndFamilyAsync(session.FamilyId, AppSessionEndReasons.AccountChanged, now, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -131,7 +155,7 @@ public sealed class AppSessionService(
             session.EndReason = AppSessionEndReasons.Rotated;
         }
 
-        var grant = Open(session.UserId, session.FamilyId, state!.Value.SecurityStamp);
+        var grant = Open(session.UserId, session.FamilyId, state!.Value.SecurityStamp, audience);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -163,11 +187,15 @@ public sealed class AppSessionService(
         return await sessions.FindByTokenHashAsync(VerificationSecrets.HashToken(token), cancellationToken);
     }
 
-    private AppSessionGrant Open(Guid userId, Guid familyId, string? securityStamp)
+    private AppSessionGrant Open(
+        Guid userId,
+        Guid familyId,
+        string? securityStamp,
+        AppSessionAudience audience)
     {
         var now = clock.GetUtcNow();
         var token = VerificationSecrets.NewToken();
-        var expiresAt = now + Lifetime;
+        var expiresAt = now + (audience == AppSessionAudience.Portal ? PortalLifetime : Lifetime);
 
         sessions.Add(new AppSession
         {
@@ -196,12 +224,13 @@ public sealed class AppSessionService(
         }
     }
 
-    // Customers, and team members using the staff app. The staff link is present
-    // only while the staff record is active. Owner and reception logins are not
-    // eligible: those stay short-lived.
-    private static bool IsEligible(AuthUserDto user) =>
-        user.Roles.Contains(RoleNames.Customer)
-        || (user.StaffId is not null && user.Roles.All(role => role == RoleNames.Staff));
+    // Phone: customers, and team members using the staff app (the staff link is
+    // present only while the staff record is active). Portal: owner and reception.
+    private static bool IsEligible(AuthUserDto user, AppSessionAudience audience) =>
+        audience == AppSessionAudience.Portal
+            ? user.Roles.Contains(RoleNames.Owner) || user.Roles.Contains(RoleNames.Receptionist)
+            : user.Roles.Contains(RoleNames.Customer)
+                || (user.StaffId is not null && user.Roles.All(role => role == RoleNames.Staff));
 
     // Same rule as the access-token check: a user with no stamp yet accepts any
     // token; once a stamp exists the token must carry exactly that stamp.

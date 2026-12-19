@@ -168,6 +168,7 @@ public sealed class ApiSurfaceTests : ApiTestBase
         ["POST api/auth/login"] = [Anonymous],
         ["GET api/auth/me"] = [Authenticated],
         ["POST api/auth/logout"] = [Anonymous],
+        ["POST api/auth/refresh"] = [Anonymous],
         ["POST api/auth/app-sessions"] = [Authenticated],
         ["POST api/auth/app-sessions/refresh"] = [Anonymous],
         ["POST api/auth/app-sessions/end"] = [Anonymous],

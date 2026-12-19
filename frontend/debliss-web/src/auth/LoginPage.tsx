@@ -14,6 +14,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -27,7 +28,7 @@ export function LoginPage() {
     setError(null)
 
     try {
-      await login(email, password)
+      await login(email, password, rememberMe)
       // The route guard in App sees the new user and moves off /login.
     } catch {
       setError('Email or password is incorrect.')
@@ -85,6 +86,15 @@ export function LoginPage() {
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </span>
+          </label>
+
+          <label className="login-remember">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={event => setRememberMe(event.target.checked)}
+            />
+            <span>Keep me signed in on this device</span>
           </label>
 
           {error !== null && (
