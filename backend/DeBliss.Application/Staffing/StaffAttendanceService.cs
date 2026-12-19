@@ -72,6 +72,27 @@ public sealed class StaffAttendanceService(
         return Map(entry, member.WorkingHours);
     }
 
+    public async Task<StaffAttendanceDto> ReopenAsync(Guid staffId, CancellationToken cancellationToken = default)
+    {
+        var member = await LoadAsync(staffId, cancellationToken);
+
+        var workDate = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+
+        var entry = await attendance.GetForDateAsync(staffId, workDate, cancellationToken);
+
+        if (entry?.CheckOutAt is null)
+        {
+            throw new ConflictException("You have not checked out today.");
+        }
+
+        entry.CheckOutAt = null;
+        entry.Status = AttendanceStatus.CheckedIn;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Map(entry, member.WorkingHours);
+    }
+
     public async Task<StaffAttendanceDto?> GetTodayAsync(Guid staffId, CancellationToken cancellationToken = default)
     {
         var member = await LoadAsync(staffId, cancellationToken);

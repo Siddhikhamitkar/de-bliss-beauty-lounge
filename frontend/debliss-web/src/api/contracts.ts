@@ -214,6 +214,14 @@ export interface StaffProfile {
   updatedAt: string | null
 }
 
+/** Whether a team member can sign in to the staff app. */
+export interface StaffAppAccess {
+  hasLogin: boolean
+  isEnabled: boolean
+  email: string | null
+  lastLoginAt: string | null
+}
+
 /** Payload for creating and editing a staff member. */
 export interface SaveStaffRequest {
   firstName: string | null
@@ -553,6 +561,8 @@ export interface AppointmentServiceLine {
   staffFirstName: string
   staffLastName: string
   staffColor: string | null
+  /** The team member's own treatment note from the staff app. */
+  staffNote?: string | null
 }
 
 /**

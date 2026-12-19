@@ -139,7 +139,7 @@ function AppRoutes() {
         )}
         {path === '/services' && <ServicesPage onManageCategories={() => navigateTo('/categories')} />}
         {path === '/categories' && <CategoriesPage />}
-        {path === '/staff' && <StaffPage canViewAttendance={user.roles.includes('OWNER')} canManageSalary={user.roles.includes('OWNER')} />}
+        {path === '/staff' && <StaffPage canViewAttendance={user.roles.includes('OWNER')} canManageSalary={user.roles.includes('OWNER')} canManageLogin={user.roles.includes('OWNER')} />}
         {path === '/salary-slips' && (
           <Suspense fallback={<p role="status">Loading salary slips…</p>}><SalarySlipsPage /></Suspense>
         )}

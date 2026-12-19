@@ -28,7 +28,8 @@ internal static class AppointmentMapping
                 line.StaffId ?? Guid.Empty,
                 line.Staff?.FirstName ?? string.Empty,
                 line.Staff?.LastName ?? string.Empty,
-                line.Staff?.CalendarColor))
+                line.Staff?.CalendarColor,
+                line.Notes))
             .ToList();
 
         return new AppointmentDto(

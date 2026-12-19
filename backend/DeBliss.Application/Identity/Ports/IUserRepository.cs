@@ -41,11 +41,19 @@ public interface IUserRepository
 
     /// <summary>The user's current security stamp and active flag; null when the user does not exist.</summary>
     Task<(string? SecurityStamp, bool IsActive)?> GetSessionStateAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>True when the staff record exists and has not been deactivated.</summary>
+    Task<bool> IsActiveStaffAsync(Guid staffId, CancellationToken cancellationToken);
+
+    /// <summary>The named role, tracked; added to the current unit of work when the database has none yet.</summary>
+    Task<Role> GetOrAddRoleAsync(string roleName, string description, CancellationToken cancellationToken);
 }
 
 /// <summary>
 /// Internal auth view of a user row: includes the password hash (required for
 /// verification) but nothing else sensitive. Never leaves the Application layer.
+/// <see cref="StaffId"/> is set only while the linked staff record is active;
+/// <see cref="StaffDeactivated"/> says a link exists but was switched off.
 /// </summary>
 public sealed record AuthUserReadModel(
     Guid Id,
@@ -57,4 +65,5 @@ public sealed record AuthUserReadModel(
     IReadOnlyList<string> RoleNames,
     Guid? StaffId,
     Guid? CustomerId = null,
-    string? SecurityStamp = null);
+    string? SecurityStamp = null,
+    bool StaffDeactivated = false);

@@ -96,8 +96,11 @@ public static class SecurityExtensions
                                 || (state.Value.SecurityStamp is { } current && current != presented))
                             {
                                 context.Fail("The session ended when the account's password changed.");
+                                return;
                             }
                         }
+
+                        await CheckStaffAccessAsync(context);
                     },
                 };
             });
@@ -125,6 +128,55 @@ public static class SecurityExtensions
         services.AddSingleton(revocations);
 
         return services;
+    }
+
+    /// <summary>
+    /// Deactivating a team member, switching their login off or resetting their
+    /// password takes effect on the next request, not when the token runs out.
+    /// A pure STAFF token is refused; an owner or reception token that also
+    /// carries a staff link only loses the link, so the admin keeps working.
+    /// </summary>
+    private static async Task CheckStaffAccessAsync(TokenValidatedContext context)
+    {
+        var principal = context.Principal!;
+        var staffClaim = principal.FindFirst(AuthClaimNames.StaffId);
+        var roles = principal.FindAll(AuthClaimNames.Role).Select(claim => claim.Value).ToList();
+        var isStaffOnly = roles.Count > 0 && roles.All(role => role == RoleNames.Staff);
+
+        if (staffClaim is null && !isStaffOnly)
+        {
+            return;
+        }
+
+        var users = context.HttpContext.RequestServices
+            .GetRequiredService<DeBliss.Application.Identity.Ports.IUserRepository>();
+        var cancellation = context.HttpContext.RequestAborted;
+
+        if (isStaffOnly && Guid.TryParse(principal.FindFirst("sub")?.Value, out var userId))
+        {
+            var state = await users.GetSessionStateAsync(userId, cancellation);
+            var presented = principal.FindFirst(AuthClaimNames.SecurityStamp)?.Value;
+
+            if (state is not { IsActive: true }
+                || (state.Value.SecurityStamp is { } current && current != presented))
+            {
+                context.Fail("This staff login was switched off or its password changed.");
+                return;
+            }
+        }
+
+        if (staffClaim is not null
+            && !(Guid.TryParse(staffClaim.Value, out var staffId)
+                && await users.IsActiveStaffAsync(staffId, cancellation)))
+        {
+            if (isStaffOnly)
+            {
+                context.Fail("This team member is no longer active.");
+                return;
+            }
+
+            staffClaim.Subject?.RemoveClaim(staffClaim);
+        }
     }
 
     /// <summary>Advertises the bearer scheme on the OpenAPI document so Swagger's Authorize button works.</summary>

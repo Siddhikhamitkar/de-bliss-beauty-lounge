@@ -104,6 +104,27 @@ public sealed class UserRepository(DeBlissDbContext context) : IUserRepository
         return state is null ? null : (state.SecurityStamp, state.IsActive);
     }
 
+    public Task<bool> IsActiveStaffAsync(Guid staffId, CancellationToken cancellationToken)
+    {
+        return context.Set<Staff>().AnyAsync(staff => staff.Id == staffId && staff.IsActive, cancellationToken);
+    }
+
+    public async Task<Role> GetOrAddRoleAsync(
+        string roleName,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        var role = await context.Roles.FirstOrDefaultAsync(each => each.Name == roleName, cancellationToken);
+
+        if (role is null)
+        {
+            role = new Role { Name = roleName, Description = description };
+            context.Roles.Add(role);
+        }
+
+        return role;
+    }
+
     private async Task<AuthUserReadModel> ToReadModelAsync(
         User user,
         CancellationToken cancellationToken)
@@ -114,10 +135,10 @@ public sealed class UserRepository(DeBlissDbContext context) : IUserRepository
             .Select(userRole => userRole.Role.Name)
             .ToListAsync(cancellationToken);
 
-        var staffId = await context.Set<Staff>()
+        var staffLink = await context.Set<Staff>()
             .AsNoTracking()
             .Where(staff => staff.UserId == user.Id)
-            .Select(staff => (Guid?)staff.Id)
+            .Select(staff => new { staff.Id, staff.IsActive })
             .FirstOrDefaultAsync(cancellationToken);
 
         var customerId = await context.Set<Customer>()
@@ -134,8 +155,9 @@ public sealed class UserRepository(DeBlissDbContext context) : IUserRepository
             user.PasswordHash,
             user.IsActive,
             roleNames,
-            staffId,
+            staffLink is { IsActive: true } ? staffLink.Id : null,
             customerId,
-            user.SecurityStamp);
+            user.SecurityStamp,
+            staffLink is { IsActive: false });
     }
 }

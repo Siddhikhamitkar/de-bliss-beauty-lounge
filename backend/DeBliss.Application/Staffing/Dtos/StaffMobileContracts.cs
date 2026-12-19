@@ -39,7 +39,8 @@ public sealed record StaffAppointmentServiceDto(
 /// One appointment the signed-in staff member is booked onto. <see cref="Services"/>
 /// holds only the lines they personally perform, so a shared booking never
 /// reveals a colleague's work, and nothing financial is carried: no prices, no
-/// customer contact details.
+/// customer contact details. <see cref="CanStart"/> and <see cref="CanComplete"/>
+/// say which action the server would accept now, so the app never guesses.
 /// </summary>
 public sealed record StaffAppointmentDto(
     Guid Id,
@@ -51,7 +52,9 @@ public sealed record StaffAppointmentDto(
     int DurationMinutes,
     Guid? ServiceBundleId,
     string? BundleName,
-    IReadOnlyList<StaffAppointmentServiceDto> Services);
+    IReadOnlyList<StaffAppointmentServiceDto> Services,
+    bool CanStart,
+    bool CanComplete);
 
 /// <summary>
 /// One calendar day of the staff member's own schedule, derived from the

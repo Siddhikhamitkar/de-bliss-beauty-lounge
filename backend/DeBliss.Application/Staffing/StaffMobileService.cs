@@ -60,8 +60,8 @@ public sealed class StaffMobileService(
         var found = await appointments.GetForStaffInRangeAsync(staffId, from, to, cancellationToken);
 
         return scope == StaffAppointmentScope.History
-            ? [.. found.Select(entry => Map(entry, staffId)).OrderByDescending(entry => entry.StartsAt)]
-            : [.. found.Select(entry => Map(entry, staffId)).OrderBy(entry => entry.StartsAt)];
+            ? [.. found.Select(entry => Map(entry, staffId, now)).OrderByDescending(entry => entry.StartsAt)]
+            : [.. found.Select(entry => Map(entry, staffId, now)).OrderBy(entry => entry.StartsAt)];
     }
 
     public async Task<StaffScheduleDto> GetScheduleAsync(Guid staffId, CancellationToken cancellationToken = default)
@@ -111,7 +111,7 @@ public sealed class StaffMobileService(
     /// shared booking never names a colleague, and no price is carried — a team
     /// member sees what to do and when, not what the salon charges.
     /// </summary>
-    private static StaffAppointmentDto Map(Appointment appointment, Guid staffId)
+    internal static StaffAppointmentDto Map(Appointment appointment, Guid staffId, DateTimeOffset now)
     {
         var lines = appointment.Services
             .Where(line => line.StaffId == staffId)
@@ -137,6 +137,8 @@ public sealed class StaffMobileService(
             lines.Sum(line => line.DurationMinutes),
             appointment.ServiceBundleId,
             appointment.ServiceBundle?.Name,
-            lines);
+            lines,
+            StaffVisitService.CanStart(appointment, now),
+            StaffVisitService.CanComplete(appointment, staffId));
     }
 }

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DeBliss.Api.Controllers;
 
 /// <summary>
-/// Long-lived sign-ins for the customer app. The app signs in as before (login,
+/// Long-lived sign-ins for the customer and staff apps. The app signs in as before (login,
 /// activation), then opens an app session to get a refresh token, which it keeps
 /// in the phone's secure store and trades for a new short-lived access token
 /// whenever the current one runs out. The website and admin do not use this.
@@ -19,8 +19,8 @@ public sealed class AppSessionsController(
     IAppSessionService appSessions,
     JwtTokenIssuer tokens) : ControllerBase
 {
-    /// <summary>Opens an app session for the signed-in customer.</summary>
-    /// <remarks>403 for team accounts and for a token whose password has since changed.</remarks>
+    /// <summary>Opens an app session for the signed-in customer or team member.</summary>
+    /// <remarks>403 for owner and reception accounts and for a token whose password has since changed.</remarks>
     [HttpPost]
     [Authorize]
     [ProducesResponseType(typeof(AppSessionStartedDto), StatusCodes.Status200OK)]

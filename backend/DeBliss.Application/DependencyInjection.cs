@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<IStaffAvailabilityService, StaffAvailabilityService>();
         services.AddScoped<IStaffAttendanceService, StaffAttendanceService>();
         services.AddScoped<IStaffMobileService, StaffMobileService>();
+        services.AddScoped<IStaffVisitService, StaffVisitService>();
+        services.AddScoped<IStaffAppAccessService, StaffAppAccessService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<ICalendarService, CalendarService>();

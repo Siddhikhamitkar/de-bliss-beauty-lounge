@@ -5864,3 +5864,27 @@ input[type='radio'] {
   .side-nav-item { position: relative; }
   .side-nav-badge { position: absolute; top: 0.1rem; right: 0.1rem; min-width: 1rem; padding: 0 0.25rem; }
 }
+
+/* Staff app login: the details the owner hands over, shown once. */
+.app-login-handover {
+  border: 1px solid var(--ok);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.app-login-handover code {
+  font-size: 1rem;
+  user-select: all;
+}
+
+.app-login-handover p {
+  margin: 0.5rem 0 0;
+}
+
+.cal-details-staff-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+  white-space: pre-wrap;
+}

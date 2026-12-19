@@ -15,6 +15,9 @@ public interface IStaffAttendanceService
     /// <summary>Closes today's record, or refuses when there is no open check-in.</summary>
     Task<StaffAttendanceDto> CheckOutAsync(Guid staffId, CancellationToken cancellationToken = default);
 
+    /// <summary>Undoes today's check-out, keeping the original check-in; refused when the day is not closed.</summary>
+    Task<StaffAttendanceDto> ReopenAsync(Guid staffId, CancellationToken cancellationToken = default);
+
     /// <summary>Today's record for the staff member, or null when they have not clocked in.</summary>
     Task<StaffAttendanceDto?> GetTodayAsync(Guid staffId, CancellationToken cancellationToken = default);
 

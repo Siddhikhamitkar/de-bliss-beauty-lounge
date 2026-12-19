@@ -11,12 +11,13 @@ import { RowActionMenu } from '../components/RowActionMenu.tsx'
 import { StatusPill } from '../components/StatusPill.tsx'
 import { formatDate } from '../format.ts'
 import { useAsync } from '../useAsync.ts'
+import { AppLoginSection } from './AppLoginSection.tsx'
 import { AttendanceSection } from './AttendanceSection.tsx'
 import { ServiceAssignment } from './ServiceAssignment.tsx'
 import { TimeOffSection } from './TimeOffSection.tsx'
 import { WorkingHoursEditor } from './WorkingHoursEditor.tsx'
 
-type StaffTabId = 'overview' | 'services' | 'hours' | 'timeoff' | 'attendance' | 'details'
+type StaffTabId = 'overview' | 'services' | 'hours' | 'timeoff' | 'attendance' | 'login' | 'details'
 
 const TABS: { id: StaffTabId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -24,6 +25,7 @@ const TABS: { id: StaffTabId; label: string }[] = [
   { id: 'hours', label: 'Working hours' },
   { id: 'timeoff', label: 'Time off' },
   { id: 'attendance', label: 'Attendance' },
+  { id: 'login', label: 'App login' },
   { id: 'details', label: 'Staff details' },
 ]
 
@@ -34,6 +36,8 @@ interface StaffDrawerProps {
   onChanged: () => void
   /** Attendance is owner-only; receptionists keep the operational roster. */
   canViewAttendance?: boolean
+  /** Staff-app logins are owner-only too. */
+  canManageLogin?: boolean
 }
 
 /**
@@ -42,11 +46,13 @@ interface StaffDrawerProps {
  * and the roster panels fetch when their tab first opens. Their weekly
  * intervals already express breaks, so no separate break editor exists.
  */
-export function StaffDrawer({ member, onClose, onEdit, onChanged, canViewAttendance = false }: StaffDrawerProps) {
+export function StaffDrawer({ member, onClose, onEdit, onChanged, canViewAttendance = false, canManageLogin = false }: StaffDrawerProps) {
   const profile = useAsync(() => getStaff(member.id), [member.id])
   const [actionFailure, setActionFailure] = useState<string>()
   const [activeTab, setActiveTab] = useState<StaffTabId>('overview')
-  const tabs = canViewAttendance ? TABS : TABS.filter(tab => tab.id !== 'attendance')
+  const tabs = TABS.filter(
+    tab => (tab.id !== 'attendance' || canViewAttendance) && (tab.id !== 'login' || canManageLogin),
+  )
 
   const isActive = profile.data?.isActive ?? member.isActive
 
@@ -69,8 +75,8 @@ export function StaffDrawer({ member, onClose, onEdit, onChanged, canViewAttenda
 
     event.preventDefault()
     const step = event.key === 'ArrowRight' ? 1 : -1
-    const index = TABS.findIndex(tab => tab.id === activeTab)
-    const next = TABS[(index + step + TABS.length) % TABS.length]
+    const index = tabs.findIndex(tab => tab.id === activeTab)
+    const next = tabs[(index + step + tabs.length) % tabs.length]
     setActiveTab(next.id)
     document.getElementById(`staff-tab-${next.id}`)?.focus()
   }
@@ -128,6 +134,10 @@ export function StaffDrawer({ member, onClose, onEdit, onChanged, canViewAttenda
         return <TimeOffSection staffId={member.id} />
       case 'attendance':
         return <AttendanceSection staffId={member.id} />
+      case 'login':
+        return renderProfileTab(profileData => (
+          <AppLoginSection staffId={member.id} defaultEmail={profileData.email} />
+        ))
       case 'details':
         return renderProfileTab(profileData => (
           <section className="tab-section" aria-label="Staff details">

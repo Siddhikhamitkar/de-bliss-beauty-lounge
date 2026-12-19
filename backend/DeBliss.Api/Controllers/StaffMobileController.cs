@@ -18,7 +18,9 @@ namespace DeBliss.Api.Controllers;
 [Authorize(Policy = AuthPolicies.StaffSelf)]
 public sealed class StaffMobileController(
     IStaffMobileService mobile,
-    IStaffAttendanceService attendance) : ControllerBase
+    IStaffAttendanceService attendance,
+    IStaffVisitService visits,
+    IStaffAppAccessService access) : ControllerBase
 {
     private Guid StaffId => StaffSelfIdentity.Resolve(User);
 
@@ -103,5 +105,55 @@ public sealed class StaffMobileController(
     public async Task<ActionResult<StaffAttendanceDto>> CheckOut(CancellationToken cancellationToken)
     {
         return Ok(await attendance.CheckOutAsync(StaffId, cancellationToken));
+    }
+
+    /// <summary>Undoes today's check-out, after a mistake or a break. The first check-in time is kept.</summary>
+    [HttpPost("attendance/reopen")]
+    [ProducesResponseType(typeof(StaffAttendanceDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<StaffAttendanceDto>> ReopenAttendance(CancellationToken cancellationToken) =>
+        Ok(await attendance.ReopenAsync(StaffId, cancellationToken));
+
+    /// <summary>Marks one of the caller's own visits in progress.</summary>
+    [HttpPost("appointments/{id:guid}/start")]
+    [ProducesResponseType(typeof(StaffAppointmentDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<StaffAppointmentDto>> StartVisit(Guid id, CancellationToken cancellationToken) =>
+        Ok(await visits.StartAsync(StaffId, id, cancellationToken));
+
+    /// <summary>Marks one of the caller's own visits completed.</summary>
+    [HttpPost("appointments/{id:guid}/complete")]
+    [ProducesResponseType(typeof(StaffAppointmentDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<StaffAppointmentDto>> CompleteVisit(Guid id, CancellationToken cancellationToken) =>
+        Ok(await visits.CompleteAsync(StaffId, id, cancellationToken));
+
+    /// <summary>Saves the caller's treatment note (a colour formula, for example). Never shown to the customer.</summary>
+    [HttpPost("appointments/{id:guid}/note")]
+    [ProducesResponseType(typeof(StaffAppointmentDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<StaffAppointmentDto>> SaveNote(
+        Guid id,
+        [FromBody] SaveStaffNoteRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await visits.SaveNoteAsync(StaffId, id, request, cancellationToken));
+
+    /// <summary>Changes the caller's own password and ends every existing sign-in.</summary>
+    [HttpPost("password")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangeStaffPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        await access.ChangeOwnPasswordAsync(
+            Guid.Parse(User.FindFirst("sub")!.Value), request, cancellationToken);
+
+        return NoContent();
     }
 }

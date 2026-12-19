@@ -18,8 +18,8 @@ public sealed record AppSessionRenewal(
 public interface IAppSessionService
 {
     /// <summary>
-    /// Opens a renewable session for a signed-in customer. Null when the account
-    /// is not an active customer or <paramref name="presentedStamp"/> is stale.
+    /// Opens a renewable session for a signed-in customer or staff-app user. Null
+    /// when the account is neither, is inactive, or <paramref name="presentedStamp"/> is stale.
     /// </summary>
     Task<AppSessionGrant?> StartAsync(Guid userId, string? presentedStamp, CancellationToken cancellationToken);
 
@@ -31,7 +31,7 @@ public interface IAppSessionService
 }
 
 /// <summary>
-/// Long-lived customer-app sign-ins. A session lasts <see cref="Lifetime"/> from
+/// Long-lived customer-app and staff-app sign-ins. A session lasts <see cref="Lifetime"/> from
 /// its last renewal, so an app that is opened now and then stays signed in, and
 /// one left unused for that long signs in again. Sessions end on sign-out, on a
 /// password reset, number change or account deletion (the security stamp changes),
@@ -68,7 +68,7 @@ public sealed class AppSessionService(
 
         var user = await auth.GetUserAsync(userId, cancellationToken);
 
-        if (user is null || !user.Roles.Contains(RoleNames.Customer))
+        if (user is null || !IsEligible(user))
         {
             return null;
         }
@@ -118,7 +118,7 @@ public sealed class AppSessionService(
             ? await auth.GetUserAsync(session.UserId, cancellationToken)
             : null;
 
-        if (user is null || !user.Roles.Contains(RoleNames.Customer))
+        if (user is null || !IsEligible(user))
         {
             await EndFamilyAsync(session.FamilyId, AppSessionEndReasons.AccountChanged, now, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -195,6 +195,13 @@ public sealed class AppSessionService(
             open.EndReason = reason;
         }
     }
+
+    // Customers, and team members using the staff app. The staff link is present
+    // only while the staff record is active. Owner and reception logins are not
+    // eligible: those stay short-lived.
+    private static bool IsEligible(AuthUserDto user) =>
+        user.Roles.Contains(RoleNames.Customer)
+        || (user.StaffId is not null && user.Roles.All(role => role == RoleNames.Staff));
 
     // Same rule as the access-token check: a user with no stamp yet accepts any
     // token; once a stamp exists the token must carry exactly that stamp.

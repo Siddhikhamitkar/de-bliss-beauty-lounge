@@ -35,6 +35,9 @@ public static class Permissions
         /// staff data, and the front desk does not need it to run the day.
         /// </summary>
         public const string ViewAttendance = "staff.attendance.read";
+
+        /// <summary>Creating, resetting and switching off a staff-app login. Owner only.</summary>
+        public const string ManageAppAccess = "staff.app-access";
     }
 
     public static class Customers

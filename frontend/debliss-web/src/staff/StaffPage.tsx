@@ -20,8 +20,9 @@ interface Editor {
   staffId: string | null
 }
 
-export function StaffPage({ canViewAttendance = false, canManageSalary = false }: {
+export function StaffPage({ canViewAttendance = false, canManageSalary = false, canManageLogin = false }: {
   canViewAttendance?: boolean
+  canManageLogin?: boolean
   canManageSalary?: boolean
 }) {
   const [search, setSearch] = useState('')
@@ -132,6 +133,7 @@ export function StaffPage({ canViewAttendance = false, canManageSalary = false }
           }}
           onChanged={staff.reload}
           canViewAttendance={canViewAttendance}
+          canManageLogin={canManageLogin}
         />
       )}
     </section>

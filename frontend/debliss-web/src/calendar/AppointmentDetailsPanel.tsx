@@ -278,6 +278,9 @@ export function AppointmentDetailsPanel({
                                 {formatClock(lineStarts[index])} · {formatDuration(line.durationMinutes)} ·{' '}
                                 {line.staffFirstName} {line.staffLastName}
                               </em>
+                              {line.staffNote && (
+                                <span className="cal-details-staff-note">Staff note: {line.staffNote}</span>
+                              )}
                             </span>
                             <span className="cal-drawer-line-price">{formatPrice(line.unitPrice)}</span>
                           </li>

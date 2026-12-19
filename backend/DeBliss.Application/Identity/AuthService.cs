@@ -60,7 +60,12 @@ public sealed class AuthService(
         string password,
         CancellationToken cancellationToken)
     {
-        if (user is null || !user.IsActive || string.IsNullOrEmpty(user.PasswordHash))
+        // A deactivated team member cannot sign in. Someone who also runs the
+        // admin (owner, reception) keeps that access, without the staff surface.
+        var staffOnlyAndDeactivated = user is { StaffDeactivated: true }
+            && user.RoleNames.All(role => role == RoleNames.Staff);
+
+        if (user is null || !user.IsActive || staffOnlyAndDeactivated || string.IsNullOrEmpty(user.PasswordHash))
         {
             // Spend the same hashing work as a real check, so response time does
             // not reveal whether the account exists.

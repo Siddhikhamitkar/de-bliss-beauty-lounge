@@ -150,8 +150,17 @@ public sealed class AppointmentService(
 
         // A full update replaces the service lines wholesale — the same
         // replace-set convention the service and staff assignment forms use.
+        // Notes the team wrote stay with the same treatment and person.
+        var staffNotes = appointment.Services.Where(line => line.Notes is not null).ToList();
+
         appointment.Services.Clear();
         AddLines(appointment, lines);
+
+        foreach (var line in appointment.Services)
+        {
+            line.Notes = staffNotes
+                .FirstOrDefault(old => old.ServiceId == line.ServiceId && old.StaffId == line.StaffId)?.Notes;
+        }
 
         // An offer booking keeps its agreed price through a front-desk edit;
         // if the offer's service is removed from the visit, the offer goes too.

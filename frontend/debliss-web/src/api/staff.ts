@@ -4,6 +4,7 @@ import type {
   PagedResult,
   SaveStaffRequest,
   SaveStaffTimeOffRequest,
+  StaffAppAccess,
   StaffAttendance,
   StaffAvailabilityCheck,
   StaffProfile,
@@ -48,6 +49,24 @@ export function updateStaff(id: string, body: SaveStaffRequest): Promise<StaffPr
 
 export function setStaffStatus(id: string, isActive: boolean): Promise<StaffProfile> {
   return request('PATCH', `/staff/${id}/status`, { isActive })
+}
+
+/** Owner only. */
+export function getStaffAppAccess(staffId: string): Promise<StaffAppAccess> {
+  return request('GET', `/staff/${staffId}/app-access`)
+}
+
+/** Creates the staff-app login, or resets its email and password. */
+export function saveStaffAppAccess(
+  staffId: string,
+  body: { email: string; password: string },
+): Promise<StaffAppAccess> {
+  return request('PUT', `/staff/${staffId}/app-access`, body)
+}
+
+/** Switches the login off and signs out every phone. */
+export function disableStaffAppAccess(staffId: string): Promise<StaffAppAccess> {
+  return request('DELETE', `/staff/${staffId}/app-access`)
 }
 
 export function getStaffServices(staffId: string): Promise<StaffServiceItem[]> {

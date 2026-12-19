@@ -60,7 +60,8 @@ public sealed record AppointmentServiceLineDto(
     Guid StaffId,
     string StaffFirstName,
     string StaffLastName,
-    string? StaffColor);
+    string? StaffColor,
+    string? StaffNote = null);
 
 /// <summary>
 /// One appointment as the calendar and the details panel render it. When the
