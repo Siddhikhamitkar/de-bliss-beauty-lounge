@@ -53,7 +53,8 @@ public sealed record DashboardAlertsDto(
     IReadOnlyList<string> BirthdayNamesToday,
     IReadOnlyList<string> BirthdayNamesLaterThisWeek,
     int FirstVisitsToday,
-    IReadOnlyList<DashboardNoteDto> RecentNotes);
+    IReadOnlyList<DashboardNoteDto> RecentNotes,
+    IReadOnlyList<DashboardAppointmentDto>? NeedsStatus = null);
 
 /// <summary>A customer reception note surfaced for the front desk.</summary>
 public sealed record DashboardNoteDto(

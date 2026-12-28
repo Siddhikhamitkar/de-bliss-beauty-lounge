@@ -91,7 +91,9 @@ public sealed record AppointmentDto(
     decimal? BundlePrice = null,
     Guid? CampaignOfferId = null,
     string? OfferTitle = null,
-    decimal? OfferPrice = null);
+    decimal? OfferPrice = null,
+    DateTimeOffset? ActualStartedAt = null,
+    DateTimeOffset? ActualEndedAt = null);
 
 /// <summary>
 /// The terms a campaign offer booking is made on, already validated by the

@@ -45,6 +45,7 @@ public sealed class AppointmentPushComposer(ISalonTimeZone salonTimeZone)
             ReminderType.Reminder => ("Appointment reminder", $"{what} on {when}.", detail),
             ReminderType.Rescheduled => ("Appointment moved", $"{what} is now on {when}.", detail),
             ReminderType.Cancellation => ("Appointment cancelled", $"{what} on {when} was cancelled. Tap to book again.", "/bookings"),
+            ReminderType.Missed => ("We missed you", $"We didn't see you for {what} on {when}. Would you like to book a new time?", "/bookings"),
             _ => ("De Bliss", $"{what} on {when}.", detail)
         };
     }
@@ -123,10 +124,11 @@ public sealed class AppointmentPushService(
 
         if (appointment.Status is AppointmentStatus.Cancelled or AppointmentStatus.Completed or AppointmentStatus.NoShow)
         {
-            var isCancellationNotice = reminder.ReminderType == ReminderType.Cancellation
-                && appointment.Status == AppointmentStatus.Cancelled;
+            var isClosingNotice =
+                (reminder.ReminderType == ReminderType.Cancellation && appointment.Status == AppointmentStatus.Cancelled)
+                || (reminder.ReminderType == ReminderType.Missed && appointment.Status == AppointmentStatus.NoShow);
 
-            if (!isCancellationNotice)
+            if (!isClosingNotice)
             {
                 var reason = appointment.Status switch
                 {

@@ -211,27 +211,43 @@ export interface PlacedSegment {
   laneCount: number
 }
 
+/**
+ * Where a visit sits on the grid: from the moment Start was pressed when it has
+ * started (a client taken early or late), otherwise the booked time. A finished
+ * visit spans its real length, each service scaled to fit.
+ */
 export function placeAppointment(
   appointment: Appointment,
   visibleColumnKeys: ReadonlySet<string>,
 ): PlacedSegment[] {
-  const start = new Date(appointment.startsAt)
+  const actualStart = appointment.actualStartedAt ? new Date(appointment.actualStartedAt) : null
+  const actualEnd = appointment.actualEndedAt ? new Date(appointment.actualEndedAt) : null
+  const start = actualStart !== null && dayKeyOf(actualStart) === dayKeyOf(new Date(appointment.startsAt))
+    ? actualStart
+    : new Date(appointment.startsAt)
   const dayKey = dayKeyOf(start)
   let offset = minutesOfDay(start)
 
+  const booked = appointment.services.reduce((sum, line) => sum + line.durationMinutes, 0)
+  const realMinutes = actualStart !== null && actualEnd !== null && start === actualStart
+    ? Math.round((actualEnd.getTime() - actualStart.getTime()) / 60_000)
+    : null
+  const scale = realMinutes !== null && realMinutes > 0 && booked > 0 ? realMinutes / booked : 1
+
   return appointment.services.map((line, index) => {
+    const durationMinutes = Math.max(5, Math.round(line.durationMinutes * scale))
     const segment = {
       appointment,
       line,
       columnKey: `${dayKey}|${line.staffId}`,
       startMinutes: offset,
-      durationMinutes: line.durationMinutes,
+      durationMinutes,
       lineIndex: index,
       lineCount: appointment.services.length,
       laneIndex: 0,
       laneCount: 1,
     }
-    offset += line.durationMinutes
+    offset += durationMinutes
 
     return segment
   }).filter(segment => visibleColumnKeys.has(segment.columnKey))

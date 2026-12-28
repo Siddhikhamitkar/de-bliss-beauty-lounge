@@ -32,6 +32,7 @@ const TYPE_FILTERS: readonly (ReminderType | 'All')[] = [
   'Reminder',
   'Cancellation',
   'Rescheduled',
+  'Missed',
 ]
 
 /**

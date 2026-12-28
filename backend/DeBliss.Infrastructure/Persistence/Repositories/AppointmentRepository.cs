@@ -34,6 +34,8 @@ public sealed class AppointmentRepository(DeBlissDbContext context)
             .Include(appointment => appointment.Customer)
             .Include(appointment => appointment.ServiceBundle)
             .Include(appointment => appointment.CampaignOffer)
+            .Include(appointment => appointment.StatusHistory.Where(change =>
+                change.ToStatus == AppointmentStatus.InProgress || change.ToStatus == AppointmentStatus.Completed))
             .FirstOrDefaultAsync(appointment => appointment.Id == id, ct);
     }
 
@@ -49,6 +51,8 @@ public sealed class AppointmentRepository(DeBlissDbContext context)
             .ThenInclude(line => line.Staff)
             .Include(appointment => appointment.Customer)
             .Include(appointment => appointment.ServiceBundle)
+            .Include(appointment => appointment.StatusHistory.Where(change =>
+                change.ToStatus == AppointmentStatus.InProgress || change.ToStatus == AppointmentStatus.Completed))
             .ToListAsync(ct);
 
         // DateTimeOffset comparisons do not translate to SQLite; the

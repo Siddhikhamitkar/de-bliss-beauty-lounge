@@ -249,10 +249,23 @@ export function AppointmentDetailsPanel({
                       })}
                     </p>
                     <p className="cal-drawer-time">
+                      {current.actualStartedAt ? 'Booked ' : ''}
                       {formatClock(minutesOfDay(startsAt))} – {formatClock(minutesOfDay(new Date(current.endsAt)))}
                       {' · '}
                       {formatDuration(current.totalDurationMinutes)}
                     </p>
+                    {current.actualStartedAt && (
+                      <p className="cal-drawer-actual">
+                        Started {formatClock(minutesOfDay(new Date(current.actualStartedAt)))}
+                        {current.actualEndedAt
+                          ? ` · Finished ${formatClock(minutesOfDay(new Date(current.actualEndedAt)))} · took ${formatDuration(
+                              Math.max(1, Math.round(
+                                (Date.parse(current.actualEndedAt) - Date.parse(current.actualStartedAt)) / 60_000,
+                              )),
+                            )}`
+                          : ' · in progress'}
+                      </p>
+                    )}
                   </div>
                   <span className={`cal-drawer-status status-${current.status}`}>
                     {STATUS_LABELS[current.status] ?? current.status}

@@ -17,7 +17,8 @@ namespace DeBliss.Api.Controllers;
 public sealed class PublicAvailabilityController(IPublicAvailabilityService availability) : ControllerBase
 {
     /// <summary>
-    /// Bookable start times for one service on one salon-local day (IANA zone
+    /// Bookable start times for one service — or several back to back, via
+    /// repeated <c>additionalServiceIds</c> — on one salon-local day (IANA zone
     /// from <c>Scheduling:SalonTimeZone</c>), each with the staff who can take
     /// it. Past moments and the 90-day horizon are refused; inactive or not
     /// online-bookable services are refused.
@@ -29,8 +30,9 @@ public sealed class PublicAvailabilityController(IPublicAvailabilityService avai
     public async Task<ActionResult<PublicAvailabilityDto>> GetDay(
         [FromQuery] Guid serviceId,
         [FromQuery] DateOnly date,
+        [FromQuery] Guid[]? additionalServiceIds,
         CancellationToken cancellationToken)
     {
-        return Ok(await availability.GetDayAsync(serviceId, date, cancellationToken));
+        return Ok(await availability.GetDayAsync(serviceId, date, cancellationToken, additionalServiceIds));
     }
 }

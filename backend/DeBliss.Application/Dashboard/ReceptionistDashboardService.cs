@@ -28,6 +28,17 @@ public sealed class ReceptionistDashboardService(
         AppointmentStatus.InProgress
     ];
 
+    /// <summary>How far back the "still needs a status" list looks.</summary>
+    public static readonly TimeSpan NeedsStatusLookBack = TimeSpan.FromDays(14);
+
+    private static readonly HashSet<AppointmentStatus> OpenStatuses =
+    [
+        AppointmentStatus.Pending,
+        AppointmentStatus.Confirmed,
+        AppointmentStatus.CheckedIn,
+        AppointmentStatus.InProgress
+    ];
+
     public async Task<ReceptionistDashboardDto> GetAsync(CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetLocalNow();
@@ -63,6 +74,15 @@ public sealed class ReceptionistDashboardService(
         }
 
         var alerts = await MapAlertsAsync(dayStart, dayEnd, cancellationToken);
+
+        // Visits whose time has passed but nobody marked them Completed or
+        // No-show: they stay open (and upcoming for the customer) until then.
+        var needsStatus = (await appointments.GetInRangeAsync(now - NeedsStatusLookBack, now, cancellationToken))
+            .Where(appointment => appointment.EndsAt <= now && OpenStatuses.Contains(appointment.Status))
+            .OrderBy(appointment => appointment.StartsAt)
+            .Select(MapAppointment)
+            .ToList();
+        alerts = alerts with { NeedsStatus = needsStatus };
 
         var popularServices = todaysAppointments
             .Where(appointment => appointment.Status != AppointmentStatus.Cancelled &&

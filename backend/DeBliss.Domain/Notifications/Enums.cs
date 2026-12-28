@@ -2,8 +2,8 @@ namespace DeBliss.Domain.Notifications;
 
 /// <summary>
 /// The transactional appointment message a reminder row represents. Deliberately
-/// limited to the four appointment lifecycle notices: marketing messages are not
-/// part of the reminder system.
+/// limited to appointment lifecycle notices: marketing messages are not part of
+/// the reminder system.
 /// </summary>
 public enum ReminderType
 {
@@ -17,7 +17,13 @@ public enum ReminderType
     Cancellation = 2,
 
     /// <summary>Sent when a confirmed appointment's time changes.</summary>
-    Rescheduled = 3
+    Rescheduled = 3,
+
+    /// <summary>
+    /// Sent when reception marks the customer as a no-show, inviting them to book
+    /// a new time. App (push) only: there is no WhatsApp template for it.
+    /// </summary>
+    Missed = 4
 }
 
 /// <summary>

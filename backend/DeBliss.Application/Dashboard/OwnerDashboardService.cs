@@ -133,7 +133,7 @@ public sealed class OwnerDashboardService(
             operations,
             revenue,
             inventory,
-            BuildActions(operations, openBills, inventory));
+            BuildActions(operations, openBills, inventory, floor.Alerts.NeedsStatus?.Count ?? 0));
     }
 
     private sealed record RangeWindow(DateOnly From, DateOnly To, DateTimeOffset Start, DateTimeOffset End, string Label);
@@ -471,9 +471,19 @@ public sealed class OwnerDashboardService(
     private static IReadOnlyList<OwnerDashboardActionDto> BuildActions(
         OwnerDashboardOperationsDto operations,
         OwnerOpenBillsSnapshot openBills,
-        OwnerDashboardInventoryDto inventory)
+        OwnerDashboardInventoryDto inventory,
+        int needsStatus = 0)
     {
         var actions = new List<OwnerDashboardActionDto>();
+
+        if (needsStatus > 0)
+        {
+            actions.Add(new OwnerDashboardActionDto(
+                "high",
+                $"{needsStatus} past {(needsStatus == 1 ? "visit still needs" : "visits still need")} a status — mark Completed or No-show.",
+                needsStatus,
+                "/calendar"));
+        }
 
         if (openBills.IssuedUnpaidCount > 0)
         {

@@ -590,6 +590,10 @@ export interface Appointment {
   serviceBundleId?: string | null
   bundleName?: string | null
   bundlePrice?: number | null
+  /** When Start was pressed; startsAt stays the booked time. */
+  actualStartedAt?: string | null
+  /** When the visit was completed; endsAt stays the booked end. */
+  actualEndedAt?: string | null
 }
 
 /**
@@ -989,6 +993,8 @@ export interface DashboardAlerts {
   birthdayNamesLaterThisWeek: string[]
   firstVisitsToday: number
   recentNotes: DashboardNote[]
+  /** Past visits nobody marked Completed or No-show yet (last 14 days). */
+  needsStatus?: DashboardAppointment[]
 }
 
 /** A customer reception note surfaced for the front desk. */

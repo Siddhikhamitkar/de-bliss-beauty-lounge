@@ -1,16 +1,19 @@
 namespace DeBliss.Application.Scheduling.Dtos;
 
 /// <summary>
-/// A customer website booking: exactly one service, an optional staff
-/// preference (absent means "any available", resolved on the server), and a
-/// start time. The customer is never sent — it comes from the token — and no
-/// price is sent, because the server snapshots the authoritative one.
+/// A customer website or app booking: one service, optionally followed by more
+/// services done back to back in the same visit, an optional staff preference
+/// (absent means "any available", resolved on the server), and a start time.
+/// The customer is never sent — it comes from the token — and no price is sent,
+/// because the server snapshots the authoritative one. Offer bookings are for
+/// the offer's single service only.
 /// </summary>
 public sealed record CustomerBookingRequest(
     Guid ServiceId,
     Guid? StaffId,
     DateTimeOffset? StartsAt,
-    Guid? CampaignOfferId = null);
+    Guid? CampaignOfferId = null,
+    IReadOnlyList<Guid>? AdditionalServiceIds = null);
 
 /// <summary>
 /// The confirmation a customer sees immediately after booking. The VAT quartet
@@ -33,7 +36,8 @@ public sealed record CustomerBookingConfirmationDto(
     decimal TaxAmount,
     decimal TotalPayable,
     string Source,
-    string? OfferTitle = null);
+    string? OfferTitle = null,
+    IReadOnlyList<CustomerAppointmentServiceDto>? Services = null);
 
 /// <summary>One service line on the customer's own appointment history.</summary>
 public sealed record CustomerAppointmentServiceDto(

@@ -5,6 +5,7 @@ using DeBliss.Application.Customers.Ports;
 using DeBliss.Application.Scheduling.Dtos;
 using DeBliss.Application.Scheduling.Ports;
 using DeBliss.Application.ServiceCatalogue.Ports;
+using DeBliss.Application.ServiceCatalogue.Dtos;
 using DeBliss.Application.Settings.Ports;
 using DeBliss.Application.Staffing;
 using DeBliss.Application.Staffing.Ports;
@@ -54,8 +55,14 @@ public sealed class CustomerBookingService(
     IBookingClaimRepository claims,
     IUnitOfWork unitOfWork,
     ISalonSettingsRepository salonSettings,
-    Marketing.IPublicCampaignService offers) : ICustomerBookingService
+    Marketing.IPublicCampaignService offers,
+    ISalonTimeZone salonTimeZone) : ICustomerBookingService
 {
+    // Times go out on the salon clock (+04:00) whatever offset they were stored
+    // with: reception bookings are saved in UTC, and the website and app show
+    // the wall-clock part of the time they are given.
+    private DateTimeOffset SalonTime(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, salonTimeZone.Zone);
+
     public const int IdempotencyKeyMaxLength = 100;
 
     public async Task<CustomerBookingConfirmationDto> BookAsync(
@@ -94,20 +101,19 @@ public sealed class CustomerBookingService(
         // TaxMath the invoice module uses — never from the catalogue price.
         var settings = await salonSettings.GetAsync(cancellationToken) ?? DefaultTaxSettings();
 
-        var service = await services.GetByIdAsync(request.ServiceId, cancellationToken)
-            ?? throw new NotFoundException($"Service '{request.ServiceId}' was not found.");
-
-        // A published offer is itself the owner's decision to sell the service
-        // online, so an offer booking does not also need the catalogue flag.
         var isOffer = request.CampaignOfferId is not null;
 
-        if (!service.IsActive || service.ServiceCategory is { IsActive: false } || (!isOffer && !service.IsOnlineBookable))
+        if (isOffer && request.AdditionalServiceIds is { Count: > 0 })
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                ["serviceId"] = [$"'{service.Name}' is not available for online booking."]
+                ["additionalServiceIds"] = ["An offer is booked on its own. Book other treatments separately."]
             });
         }
+
+        var chosen = await OnlineBookingServices.LoadAsync(
+            services, request.ServiceId, request.AdditionalServiceIds, cancellationToken, firstIsOffer: isOffer);
+        var service = chosen[0];
 
         var start = request.StartsAt!.Value;
 
@@ -116,8 +122,12 @@ public sealed class CustomerBookingService(
             return await BookOfferAsync(customerId, offerId, service.Id, request.StaffId, start, key!, settings, cancellationToken);
         }
 
-        var staffId = await ResolveStaffAsync(service.Id, request.StaffId, start, service.DurationMinutes, cancellationToken);
-        var requestHash = HashRequest(customerId, service.Id, staffId, start);
+        var lines = chosen.Count == 1
+            ? [new AppointmentServiceLineInput(
+                service.Id,
+                await ResolveStaffAsync(service.Id, request.StaffId, start, service.DurationMinutes, cancellationToken))]
+            : await ResolveStaffForVisitAsync(chosen, request.StaffId, start, cancellationToken);
+        var requestHash = HashRequest(customerId, lines, start);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -146,7 +156,7 @@ public sealed class CustomerBookingService(
                 WalkInCustomerName: null,
                 WalkInCustomerPhone: null,
                 start,
-                [new AppointmentServiceLineInput(service.Id, staffId)],
+                lines,
                 Notes: null),
             cancellationToken,
             AppointmentSource.Online);
@@ -155,7 +165,7 @@ public sealed class CustomerBookingService(
 
         await transaction.CommitAsync(cancellationToken);
 
-        return MapConfirmation(booked, settings);
+        return MapConfirmation(booked, settings) with { StartsAt = SalonTime(booked.StartsAt), EndsAt = SalonTime(booked.EndsAt) };
     }
 
     /// <summary>
@@ -215,7 +225,7 @@ public sealed class CustomerBookingService(
 
         await transaction.CommitAsync(cancellationToken);
 
-        return MapConfirmation(booked, settings);
+        return MapConfirmation(booked, settings) with { StartsAt = SalonTime(booked.StartsAt), EndsAt = SalonTime(booked.EndsAt) };
     }
 
     public async Task<IReadOnlyList<CustomerAppointmentDto>> GetMyAppointmentsAsync(
@@ -225,7 +235,11 @@ public sealed class CustomerBookingService(
         var settings = await salonSettings.GetAsync(cancellationToken) ?? DefaultTaxSettings();
         var history = await customers.ListAppointmentsAsync(customerId, cancellationToken);
 
-        return [.. history.Select(appointment => MapHistory(appointment, settings))];
+        return [.. history.Select(appointment => MapHistory(appointment, settings) with
+        {
+            StartsAt = SalonTime(appointment.StartsAt),
+            EndsAt = SalonTime(appointment.EndsAt),
+        })];
     }
 
     /// <summary>
@@ -256,6 +270,60 @@ public sealed class CustomerBookingService(
             ?? throw new ConflictException("No staff member is available at the selected time.");
     }
 
+    /// <summary>
+    /// Several services back to back: each needs someone free for the whole
+    /// visit (how the salon's bookings are checked). The chosen professional
+    /// does every service they offer; otherwise whoever already does an earlier
+    /// service, then anyone available.
+    /// </summary>
+    private async Task<List<AppointmentServiceLineInput>> ResolveStaffForVisitAsync(
+        IReadOnlyList<Domain.Services.Service> chosen,
+        Guid? requestedStaffId,
+        DateTimeOffset start,
+        CancellationToken cancellationToken)
+    {
+        if (requestedStaffId is { } requested)
+        {
+            _ = await staff.GetByIdAsync(requested, cancellationToken)
+                ?? throw new NotFoundException($"Staff member '{requested}' was not found.");
+        }
+
+        var end = start.AddMinutes(chosen.Sum(service => service.DurationMinutes));
+        var candidatesByService = new List<IReadOnlyList<StaffOptionDto>>(chosen.Count);
+
+        foreach (var service in chosen)
+        {
+            candidatesByService.Add(await availability.GetAvailableStaffAsync(service.Id, start, end, cancellationToken));
+        }
+
+        // One person for the whole visit when someone can do every treatment:
+        // otherwise each professional on it is held for the full visit.
+        var doesEverything = candidatesByService
+            .Skip(1)
+            .Aggregate(
+                candidatesByService[0].Select(member => member.Id),
+                (common, next) => common.Intersect(next.Select(member => member.Id)))
+            .ToList();
+        var preferred = requestedStaffId is { } wanted && doesEverything.Contains(wanted)
+            ? wanted
+            : doesEverything.Cast<Guid?>().FirstOrDefault();
+
+        var lines = new List<AppointmentServiceLineInput>(chosen.Count);
+
+        foreach (var (service, candidates) in chosen.Zip(candidatesByService))
+        {
+            var pick = candidates.FirstOrDefault(member => member.Id == (requestedStaffId ?? preferred))
+                ?? candidates.FirstOrDefault(member => member.Id == preferred)
+                ?? candidates.FirstOrDefault(member => lines.Any(line => line.StaffId == member.Id))
+                ?? candidates.FirstOrDefault()
+                ?? throw new ConflictException($"Nobody is free for {service.Name} at the selected time. Please choose another time.");
+
+            lines.Add(new AppointmentServiceLineInput(service.Id, pick.Id));
+        }
+
+        return lines;
+    }
+
     private async Task<CustomerBookingConfirmationDto> ReplayAsync(
         BookingClaim claim,
         string requestHash,
@@ -275,32 +343,44 @@ public sealed class CustomerBookingService(
 
         var appointment = await appointments.GetAsync(appointmentId, cancellationToken);
 
-        return MapConfirmation(appointment, settings);
+        return MapConfirmation(appointment, settings) with { StartsAt = SalonTime(appointment.StartsAt), EndsAt = SalonTime(appointment.EndsAt) };
     }
 
-    private static string HashRequest(Guid customerId, Guid serviceId, Guid staffId, DateTimeOffset start) =>
+    // A single-service request hashes exactly as before, so a retry spanning a
+    // release still replays instead of failing.
+    private static string HashRequest(Guid customerId, IReadOnlyList<AppointmentServiceLineInput> lines, DateTimeOffset start) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{customerId}|{serviceId}|{staffId}|{start.UtcTicks}")));
+            $"{customerId}|{string.Join("+", lines.Select(line => line.ServiceId))}|{string.Join("+", lines.Select(line => line.StaffId))}|{start.UtcTicks}")));
 
     private static CustomerBookingConfirmationDto MapConfirmation(AppointmentDto appointment, SalonSettings settings)
     {
-        var line = appointment.Services[0];
-        var tax = TaxMath.Compute(line.UnitPrice, settings.TaxRate, settings.PricesIncludeTax);
+        var lines = appointment.Services;
+        var net = lines.Sum(line => line.UnitPrice);
+        var tax = TaxMath.Compute(net, settings.TaxRate, settings.PricesIncludeTax);
+        var staffNames = lines
+            .Select(line => DisplayName(line.StaffFirstName, line.StaffLastName))
+            .Distinct()
+            .ToList();
 
         return new CustomerBookingConfirmationDto(
             appointment.Id,
-            line.ServiceName,
+            string.Join(" + ", lines.Select(line => line.ServiceName)),
             appointment.StartsAt,
             appointment.EndsAt,
             appointment.Status,
-            DisplayName(line.StaffFirstName, line.StaffLastName),
-            line.UnitPrice,
+            string.Join(" & ", staffNames),
+            net,
             settings.TaxRate,
             settings.PricesIncludeTax,
             tax,
-            settings.PricesIncludeTax ? line.UnitPrice : line.UnitPrice + tax,
+            settings.PricesIncludeTax ? net : net + tax,
             appointment.Source,
-            appointment.OfferTitle);
+            appointment.OfferTitle,
+            [.. lines.Select(line => new CustomerAppointmentServiceDto(
+                line.ServiceName,
+                line.DurationMinutes,
+                line.UnitPrice,
+                DisplayName(line.StaffFirstName, line.StaffLastName)))]);
     }
 
     private static CustomerAppointmentDto MapHistory(

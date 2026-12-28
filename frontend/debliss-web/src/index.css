@@ -1323,6 +1323,22 @@ input[type='radio'] {
   min-width: 0;
 }
 
+.dash-alert-attention .dash-alert-icon {
+  color: #b4532a;
+  background: color-mix(in srgb, #b4532a 12%, transparent);
+}
+
+.cal-drawer-actual {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(255 255 255 / 18%);
+}
+
 .dash-alert-title {
   margin: 0 0 0.15rem;
   color: var(--muted);

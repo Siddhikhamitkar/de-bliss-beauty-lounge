@@ -1,6 +1,6 @@
 import { request, toQueryString } from './client.ts'
 
-export type ReminderType = 'Confirmation' | 'Reminder' | 'Cancellation' | 'Rescheduled'
+export type ReminderType = 'Confirmation' | 'Reminder' | 'Cancellation' | 'Rescheduled' | 'Missed'
 export type ReminderStatus = 'Pending' | 'Sent' | 'Failed' | 'Cancelled' | 'Skipped'
 
 export interface AppointmentReminder {

@@ -250,6 +250,25 @@ describe('placeAppointment', () => {
     expect(segments[1].lineIndex).toBe(1)
   })
 
+  it('starts a visit where Start was pressed and fits a finished one to its real length', () => {
+    const visible = new Set(['2026-10-05|s1', '2026-10-05|s2'])
+    const started = {
+      ...booking,
+      actualStartedAt: new Date(2026, 9, 5, 9, 40).toISOString(),
+    }
+    expect(placeAppointment(started, visible).map(segment => [segment.startMinutes, segment.durationMinutes])).toEqual([
+      [580, 45],
+      [625, 30],
+    ])
+
+    // 75 booked minutes took 150: each service doubles.
+    const finished = { ...started, actualEndedAt: new Date(2026, 9, 5, 12, 10).toISOString() }
+    expect(placeAppointment(finished, visible).map(segment => [segment.startMinutes, segment.durationMinutes])).toEqual([
+      [580, 90],
+      [670, 60],
+    ])
+  })
+
   it('drops lines whose column is not visible', () => {
     const visible = new Set(['2026-10-05|s2'])
     const segments = placeAppointment(booking, visible)

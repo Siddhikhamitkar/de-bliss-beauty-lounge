@@ -436,6 +436,30 @@ function AlertsPanel({ data, now }: { data: ReceptionistDashboard; now: Date }) 
         <h2>Customer alerts</h2>
       </div>
       <div className="dash-alerts">
+        {(alerts.needsStatus?.length ?? 0) > 0 && (
+          <div className="dash-alert dash-alert-attention">
+            <span className="dash-alert-icon">
+              <NoteIcon />
+            </span>
+            <div className="dash-alert-body">
+              <h3 className="dash-alert-title">Visits to update</h3>
+              <p>
+                These visits have passed but are not marked Completed or No-show. Customers still see them as
+                upcoming.
+              </p>
+              <ul className="dash-notes">
+                {alerts.needsStatus!.map(visit => (
+                  <li key={visit.id}>
+                    <strong>{visit.customerName}</strong> · {formatDate(visit.startsAt)}, {formatTime(visit.startsAt)}
+                    {' · '}
+                    {visit.servicesLabel}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
         <div className="dash-alert">
           <span className="dash-alert-icon">
             <GiftIcon />

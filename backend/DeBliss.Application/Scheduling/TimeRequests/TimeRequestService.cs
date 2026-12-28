@@ -15,13 +15,13 @@ public static class TimeRequestRules
 {
     /// <summary>Salon-local window customers may ask for (start of the earliest, end of the latest treatment).</summary>
     public static readonly TimeOnly WindowStart = new(10, 0);
-    public static readonly TimeOnly WindowEnd = new(21, 0);
+    public static readonly TimeOnly WindowEnd = new(22, 0);
 
     /// <summary>An unanswered request closes this long before the requested time.</summary>
-    public static readonly TimeSpan CloseBefore = TimeSpan.FromHours(2);
+    public static readonly TimeSpan CloseBefore = TimeSpan.FromMinutes(15);
 
-    /// <summary>The salon needs at least this long to answer, so the earliest request is CloseBefore + this from now.</summary>
-    public static readonly TimeSpan MinimumReplyTime = TimeSpan.FromMinutes(30);
+    /// <summary>The salon aims to answer within this, so the earliest request is CloseBefore + this from now.</summary>
+    public static readonly TimeSpan MinimumReplyTime = TimeSpan.FromMinutes(15);
 
     public static readonly TimeSpan Horizon = TimeSpan.FromDays(60);
 

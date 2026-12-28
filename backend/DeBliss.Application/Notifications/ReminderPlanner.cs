@@ -161,8 +161,9 @@ public class ReminderPlanner
 
     /// <summary>
     /// Reacts to a status transition: confirmation (re)plans the message set,
-    /// cancellation swaps the pending set for a cancellation notice, and the
-    /// terminal states drop everything that is still pending.
+    /// cancellation swaps the pending set for a cancellation notice, the
+    /// terminal states drop everything that is still pending, and a no-show
+    /// queues a "we missed you" notice for the app.
     /// </summary>
     public async Task ApplyStatusChangeAsync(
         Appointment appointment,
@@ -206,6 +207,14 @@ public class ReminderPlanner
                     ? ReminderFailureReasons.AppointmentCompleted
                     : ReminderFailureReasons.AppointmentNoShow;
                 CancelRows(pending, reason);
+
+                // "We missed you — book a new time?" goes to the app only.
+                if (to == AppointmentStatus.NoShow
+                    && (await ChannelsAsync(appointment.CustomerId.Value, cancellationToken)).Contains(NotificationChannel.Push))
+                {
+                    AddEventRow(appointment, ReminderType.Missed, pending, [NotificationChannel.Push]);
+                }
+
                 return;
             }
         }

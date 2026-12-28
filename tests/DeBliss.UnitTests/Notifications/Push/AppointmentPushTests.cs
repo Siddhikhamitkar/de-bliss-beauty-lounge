@@ -167,6 +167,45 @@ public sealed class AppointmentPushTests : IDisposable
     }
 
     [Fact]
+    public async Task A_no_show_drops_pending_pushes_and_invites_the_customer_to_book_again()
+    {
+        var (customerId, _) = await _harness.SubscriberAsync("Sara");
+        var appointment = await BookAsync(customerId);
+
+        appointment.Status = AppointmentStatus.NoShow;
+        await Planner().ApplyStatusChangeAsync(appointment, AppointmentStatus.Confirmed, AppointmentStatus.NoShow);
+        await _harness.Context.SaveChangesAsync();
+
+        await SendDueAsync();
+
+        var message = Assert.Single(_harness.Expo.Sent);
+        Assert.Equal("We missed you", message.Title);
+        Assert.Equal("We didn't see you for Your appointment on Tue 6 Oct at 2:00 PM. Would you like to book a new time?", message.Body);
+        Assert.Equal("/bookings", message.Data["url"]);
+
+        var push = await RowsAsync(NotificationChannel.Push);
+        Assert.Equal(ReminderStatus.Sent, push.Single(row => row.ReminderType == ReminderType.Missed).Status);
+
+        // There is no WhatsApp template for it: nothing is queued there.
+        Assert.DoesNotContain(await RowsAsync(NotificationChannel.WhatsApp), row => row.ReminderType == ReminderType.Missed);
+    }
+
+    [Fact]
+    public async Task A_no_show_for_a_customer_without_the_app_queues_nothing()
+    {
+        var customerId = await CustomerSeed.CustomerAsync(_harness.Context, "Noor", "Test");
+        var appointment = await BookAsync(customerId);
+
+        appointment.Status = AppointmentStatus.NoShow;
+        await Planner().ApplyStatusChangeAsync(appointment, AppointmentStatus.Confirmed, AppointmentStatus.NoShow);
+        await _harness.Context.SaveChangesAsync();
+
+        Assert.DoesNotContain(
+            await _harness.Context.AppointmentReminders.AsNoTracking().ToListAsync(),
+            row => row.ReminderType == ReminderType.Missed);
+    }
+
+    [Fact]
     public async Task A_phone_Expo_reports_as_unregistered_is_switched_off()
     {
         var (customerId, _) = await _harness.SubscriberAsync("Sara");

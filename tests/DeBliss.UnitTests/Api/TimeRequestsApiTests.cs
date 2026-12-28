@@ -38,7 +38,8 @@ public sealed class TimeRequestsApiTests : ApiTestBase
 
         Assert.Equal("Pending", created.Status);
         Assert.Equal("Signature Cut", created.ServiceName);
-        Assert.Equal(SalonTime(day, 9), created.ExpiresAt);
+        // Unanswered requests close 15 minutes before the time.
+        Assert.Equal(SalonTime(day, 10, 45), created.ExpiresAt);
 
         var mine = await ReadAsync<List<TimeRequestDto>>(await customer.GetAsync("/api/customer/time-requests"));
         Assert.Single(mine);
@@ -61,12 +62,12 @@ public sealed class TimeRequestsApiTests : ApiTestBase
 
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, SalonTime(day, 11, 10))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, SalonTime(day, 9, 30))).StatusCode);
-        // A one-hour treatment starting at 20:15 would end after 21:00.
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, SalonTime(day, 20, 15))).StatusCode);
+        // A one-hour treatment starting at 21:15 would end after 22:00.
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, SalonTime(day, 21, 15))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, DateTimeOffset.UtcNow.AddMinutes(30))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(customer, serviceId, SalonTime(day.AddDays(70), 11))).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Created, (await PostAsync(customer, serviceId, SalonTime(day, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync(customer, serviceId, SalonTime(day, 21))).StatusCode);
     }
 
     [Fact]
@@ -235,7 +236,7 @@ public sealed class TimeRequestsApiTests : ApiTestBase
         var before = await ReadAsync<PublicSalonContactDto>(await anonymous.GetAsync("/api/public/salon-contact"));
         Assert.Null(before.WhatsAppNumber);
         Assert.Equal("10:00", before.RequestWindowStart);
-        Assert.Equal("21:00", before.RequestWindowEnd);
+        Assert.Equal("22:00", before.RequestWindowEnd);
 
         Assert.Equal(HttpStatusCode.BadRequest,
             (await Client.PutAsJsonAsync("/api/settings/contact", new { whatsAppNumber = "not a number" })).StatusCode);

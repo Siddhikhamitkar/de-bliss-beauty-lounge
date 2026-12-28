@@ -53,6 +53,16 @@ internal static class AppointmentMapping
             appointment.BundlePriceSnapshot,
             appointment.CampaignOfferId,
             appointment.OfferTitleSnapshot,
-            appointment.OfferPriceSnapshot);
+            appointment.OfferPriceSnapshot,
+            LatestChange(appointment, AppointmentStatus.InProgress),
+            LatestChange(appointment, AppointmentStatus.Completed));
     }
+
+    // When the visit really started (Start pressed) and ended (Completed), from
+    // the status history. StartsAt/EndsAt stay the booked times.
+    private static DateTimeOffset? LatestChange(Appointment appointment, AppointmentStatus status) =>
+        appointment.StatusHistory
+            .Where(change => change.ToStatus == status)
+            .Select(change => (DateTimeOffset?)change.ChangedAt)
+            .Max();
 }
