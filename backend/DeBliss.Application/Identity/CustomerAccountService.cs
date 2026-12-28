@@ -470,6 +470,7 @@ public sealed class CustomerAccountService(
         {
             await sender.SendAsync(
                 phone,
+                code,
                 $"{code} is your De Bliss code to {action}. It expires in {minutes} minutes. Never share this code.",
                 cancellationToken);
         }

@@ -11,7 +11,7 @@ internal sealed partial class CapturingOtpSender : ICustomerOtpSender
 
     public IReadOnlyList<(string Phone, string Message)> Sent => [.. _sent];
 
-    public Task SendAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+    public Task SendAsync(string phoneNumber, string code, string message, CancellationToken cancellationToken)
     {
         _sent.Enqueue((phoneNumber, message));
         return Task.CompletedTask;
